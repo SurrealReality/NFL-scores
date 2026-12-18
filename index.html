@@ -381,6 +381,9 @@ table.mx { border-collapse: separate; border-spacing: 0; width: 100%; font-size:
     { key: "rushing", label: "Rushing", sort: "YDS", show: ["CAR", "YDS", "TD"] },
     { key: "receiving", label: "Receiving", sort: "YDS", show: ["REC", "YDS", "TD"] },
     { key: "defensive", label: "Defense", sort: "TOT", show: ["TOT"], opt: ["SACKS", "TFL", "PD", "QB HITS"], tags: { TOT: " TKL", SACKS: " SACK", TFL: " TFL", PD: " PD", "QB HITS": " QBH" } },
+    { key: "interceptions", label: "Interceptions", sort: "INT", show: ["INT"], opt: ["YDS", "TD"], tags: { INT: " INT", YDS: " YDS", TD: " TD" } },
+    { key: "kicking", label: "Kicking", sort: "PTS", show: ["FG", "XP"], opt: ["LONG"], tags: { FG: " FG", XP: " XP", LONG: " LNG" } },
+    { key: "punting", label: "Punting", sort: "NO", show: ["NO", "AVG"], opt: ["IN 20"], tags: { NO: " PUNTS", AVG: " AVG", "IN 20": " IN20" } },
   ];
   function topPlayers(g, sum, n) {
     const out = {};
@@ -738,12 +741,18 @@ table.mx { border-collapse: separate; border-spacing: 0; width: 100%; font-size:
       { name: "passing", labels: ["C/ATT", "YDS", "AVG", "TD", "INT"], athletes: [{ athlete: { shortName: "G. Minshew" }, stats: ["14/22", "131", "6.0", "1", "0"] }] },
       { name: "rushing", labels: ["CAR", "YDS", "AVG", "TD"], athletes: [{ athlete: { shortName: "A. Jeanty" }, stats: ["9", "41", "4.6", "0"] }, { athlete: { shortName: "Z. White" }, stats: ["4", "12", "3.0", "0"] }, { athlete: { shortName: "G. Minshew" }, stats: ["2", "4", "2.0", "0"] }, { athlete: { shortName: "X. Extra" }, stats: ["1", "0", "0", "0"] }] },
       { name: "receiving", labels: ["REC", "YDS", "AVG", "TD"], athletes: [{ athlete: { shortName: "B. Bowers" }, stats: ["5", "62", "12.4", "1"] }, { athlete: { shortName: "J. Meyers" }, stats: ["4", "40", "10.0", "0"] }] },
-      { name: "defensive", labels: ["TOT", "SOLO", "SACKS", "TFL", "PD"], athletes: [{ athlete: { shortName: "M. Crosby" }, stats: ["7", "5", "1.0", "2", "0"] }, { athlete: { shortName: "L. Neal" }, stats: ["6", "4", "0", "0", "1"] }, { athlete: { shortName: "T. Wilson" }, stats: ["3", "2", "0", "0", "0"] }, { athlete: { shortName: "Z. Extra" }, stats: ["1", "1", "0", "0", "0"] }] } ] },
+      { name: "defensive", labels: ["TOT", "SOLO", "SACKS", "TFL", "PD"], athletes: [{ athlete: { shortName: "M. Crosby" }, stats: ["7", "5", "1.0", "2", "0"] }, { athlete: { shortName: "L. Neal" }, stats: ["6", "4", "0", "0", "1"] }, { athlete: { shortName: "T. Wilson" }, stats: ["3", "2", "0", "0", "0"] }, { athlete: { shortName: "Z. Extra" }, stats: ["1", "1", "0", "0", "0"] }] },
+      { name: "interceptions", labels: ["INT", "YDS", "TD"], athletes: [{ athlete: { shortName: "L. Neal" }, stats: ["1", "23", "0"] }] },
+      { name: "kicking", labels: ["FG", "PCT", "LONG", "XP", "PTS"], athletes: [{ athlete: { shortName: "D. Carlson" }, stats: ["1/2", "50.0", "44", "1/1", "4"] }] },
+      { name: "punting", labels: ["NO", "YDS", "AVG", "TB", "IN 20", "LONG"], athletes: [{ athlete: { shortName: "A. Cooke" }, stats: ["3", "141", "47.0", "0", "2", "55"] }] } ] },
     { team: { id: "12" }, statistics: [
       { name: "passing", labels: ["C/ATT", "YDS", "AVG", "TD", "INT"], athletes: [{ athlete: { shortName: "P. Mahomes" }, stats: ["19/26", "212", "8.2", "1", "0"] }] },
       { name: "rushing", labels: ["CAR", "YDS", "AVG", "TD"], athletes: [{ athlete: { shortName: "I. Pacheco" }, stats: ["14", "58", "4.1", "1"] }, { athlete: { shortName: "K. Hunt" }, stats: ["6", "21", "3.5", "0"] }] },
       { name: "receiving", labels: ["REC", "YDS", "AVG", "TD"], athletes: [{ athlete: { shortName: "T. Kelce" }, stats: ["6", "88", "14.7", "1"] }, { athlete: { shortName: "X. Worthy" }, stats: ["4", "71", "17.8", "0"] }, { athlete: { shortName: "R. Rice" }, stats: ["3", "30", "10.0", "0"] }] },
-      { name: "defensive", labels: ["TOT", "SOLO", "SACKS", "TFL", "PD"], athletes: [{ athlete: { shortName: "N. Bolton" }, stats: ["9", "6", "0", "1", "1"] }, { athlete: { shortName: "C. Jones" }, stats: ["5", "3", "2.0", "2", "0"] }] }] } ];
+      { name: "defensive", labels: ["TOT", "SOLO", "SACKS", "TFL", "PD"], athletes: [{ athlete: { shortName: "N. Bolton" }, stats: ["9", "6", "0", "1", "1"] }, { athlete: { shortName: "C. Jones" }, stats: ["5", "3", "2.0", "2", "0"] }] },
+      { name: "interceptions", labels: ["INT", "YDS", "TD"], athletes: [{ athlete: { shortName: "T. Mathieu" }, stats: ["1", "0", "0"] }] },
+      { name: "kicking", labels: ["FG", "PCT", "LONG", "XP", "PTS"], athletes: [{ athlete: { shortName: "H. Butker" }, stats: ["2/2", "100.0", "47", "2/2", "8"] }] },
+      { name: "punting", labels: ["NO", "YDS", "AVG", "TB", "IN 20", "LONG"], athletes: [{ athlete: { shortName: "M. Araiza" }, stats: ["2", "96", "48.0", "0", "1", "52"] }] }] } ];
   const DEMO_SUMMARY = { gameInfo: { attendance: 73812, weather: { displayValue: "Clear", temperature: 38 } },
     leaders: [
       { team: { id: "13", abbreviation: "LV" }, leaders: [{ name: "passingYards", displayName: "Passing Leader", leaders: [{ displayValue: "14/22, 131 YDS, 1 TD", athlete: { shortName: "G. Minshew" } }] }, { name: "rushingYards", displayName: "Rushing Leader", leaders: [{ displayValue: "9 CAR, 41 YDS", athlete: { shortName: "A. Jeanty" } }] }] },
