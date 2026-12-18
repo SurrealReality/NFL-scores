@@ -207,6 +207,13 @@ table.mx { border-collapse: separate; border-spacing: 0; width: 100%; font-size:
 .mx .pair b { font-weight: 900; } .mx .pair span { color: var(--muted); }
 .mx .pair i { color: var(--line); font-style: normal; }
 .mx .mute { color: var(--muted); }
+.mx tr.sect th.rl { color: var(--accent); }
+.mx tr.sect td { background: var(--bg) !important; padding: 6px; }
+.mx .mp { text-align: left; border-left: 3px solid var(--c); padding: 2px 0 2px 8px; margin: 4px 0; line-height: 1.25; }
+.mx .mp b { display: block; font-weight: 800; font-size: 13px; }
+.mx .mp small { color: var(--muted); font-size: 11.5px; font-weight: 600; }
+.mx .mdiv { height: 1px; background: var(--line); margin: 8px 0; }
+.mx .mp.none { border-color: transparent; }
 </style>
 </head>
 <body>
@@ -368,6 +375,41 @@ table.mx { border-collapse: separate; border-spacing: 0; width: 100%; font-size:
     { keys: ["sacksYardsLost"], label: "Sacked", low: true },
     { keys: ["totalPenaltiesYards"], label: "Penalties", low: true },
   ];
+  // top N players per team per category, from the full box score (falls back to the single leader)
+  const MX_PLAYERS = [
+    { key: "passing", label: "Passing", sort: "YDS", show: ["C/ATT", "YDS", "TD", "INT"] },
+    { key: "rushing", label: "Rushing", sort: "YDS", show: ["CAR", "YDS", "TD"] },
+    { key: "receiving", label: "Receiving", sort: "YDS", show: ["REC", "YDS", "TD"] },
+  ];
+  function topPlayers(g, sum, n) {
+    const out = {};
+    const groups = (sum && sum.boxscore && sum.boxscore.players) || [];
+    for (const def of MX_PLAYERS) {
+      const row = { label: def.label, away: [], home: [] };
+      for (const tp of groups) {
+        const id = String(tp.team && tp.team.id);
+        const which = id === g.away.id ? "away" : id === g.home.id ? "home" : null; if (!which) continue;
+        const cat = (tp.statistics || []).find((c) => c.name === def.key); if (!cat) continue;
+        const labels = cat.labels || [];
+        const at = (a, l) => { const i = labels.indexOf(l); return i >= 0 && a.stats ? a.stats[i] : null; };
+        const list = (cat.athletes || []).map((a) => ({
+          name: (a.athlete && (a.athlete.shortName || a.athlete.displayName)) || "",
+          y: num(at(a, def.sort)),
+          line: def.show.map((l) => { const v = at(a, l); return v == null || v === "" ? null : (l === "C/ATT" ? v : v + " " + l); }).filter(Boolean).join(", "),
+        })).filter((x) => x.name).sort((a, b) => b.y - a.y).slice(0, n);
+        row[which] = list;
+      }
+      out[def.label] = row;
+    }
+    // fallback: use the single leader where the box score has nothing
+    for (const r of leaderPairs(g, sum)) {
+      const row = out[r.label]; if (!row) continue;
+      if (!row.away.length && r.away) row.away = [{ name: r.away.name, line: r.away.line }];
+      if (!row.home.length && r.home) row.home = [{ name: r.home.name, line: r.home.line }];
+    }
+    return out;
+  }
+
   function renderMatrix() {
     const el = $("list");
     if (!state.games.length) { el.innerHTML = `<div class="note">No games found for this week.</div>`; return; }
@@ -397,7 +439,22 @@ table.mx { border-collapse: separate; border-spacing: 0; width: 100%; font-size:
       }).join("");
       return `<tr><th class="rl">${esc(c.label)}</th>${cells}</tr>`;
     }).join("");
-    el.innerHTML = `<div class="mx-wrap"><table class="mx"><thead><tr><th class="corner"></th>${head}</tr></thead><tbody>${body}</tbody></table></div><div class="sub" style="margin:10px 6px;text-align:center">Away | Home. Bold marks the team that's ahead in each stat. Tap a game for the full panel.</div>`;
+    // player stats: top 3 per team in each category, away above home
+    const tops = info.map(({ g, sum }) => (g.state === "pre" ? null : topPlayers(g, sum, 3)));
+    const cats = MX_PLAYERS.map((d) => d.label).filter((l) => tops.some((t) => t && t[l] && (t[l].away.length || t[l].home.length)));
+    const pcell = (list, color) => list.length
+      ? list.map((p) => `<div class="mp" style="--c:${color}"><b>${esc(p.name)}</b><small>${esc(p.line)}</small></div>`).join("")
+      : `<div class="mp none"><small>\u2013</small></div>`;
+    const players = cats.length ? `<tr class="sect"><th class="rl">Player stats</th>${info.map(() => "<td></td>").join("")}</tr>` + cats.map((cat) => {
+      const cells = info.map(({ g, sum }, i) => {
+        if (g.state === "pre") return `<td class="mute">\u2013</td>`;
+        const r = tops[i] && tops[i][cat];
+        if (!r || (!r.away.length && !r.home.length)) return `<td class="mute">${sum === null ? "\u2026" : "\u2013"}</td>`;
+        return `<td data-id="${esc(g.id)}">${pcell(r.away, g.away.color)}<div class="mdiv"></div>${pcell(r.home, g.home.color)}</td>`;
+      }).join("");
+      return `<tr><th class="rl">${esc(cat)}</th>${cells}</tr>`;
+    }).join("") : "";
+    el.innerHTML = `<div class="mx-wrap"><table class="mx"><thead><tr><th class="corner"></th>${head}</tr></thead><tbody>${body}${players}</tbody></table></div><div class="sub" style="margin:10px 6px;text-align:center">Away | Home. Bold marks the team that's ahead in each stat. Top 3 players per team in each category, away above home. Tap a game for the full panel.</div>`;
   }
 
   function renderList() {
@@ -553,7 +610,7 @@ table.mx { border-collapse: separate; border-spacing: 0; width: 100%; font-size:
     if (g.state === "pre" || state.summaries[g.id] !== undefined) return;
     state.summaries[g.id] = null;                       // null = loading
     try {
-      const res = DEMO ? (g.id === "2" ? { ok: true, json: async () => DEMO_SUMMARY } : { ok: false, status: 404 })
+      const res = DEMO ? (g.id === "2" ? { ok: true, json: async () => { DEMO_SUMMARY.boxscore.players = DEMO_PLAYERS; return DEMO_SUMMARY; } } : { ok: false, status: 404 })
                        : await fetch(SUMMARY + "?event=" + encodeURIComponent(g.id), { cache: "no-store" });
       if (!res.ok) throw new Error("HTTP " + res.status);
       state.summaries[g.id] = await res.json();
@@ -674,6 +731,15 @@ table.mx { border-collapse: separate; border-spacing: 0; width: 100%; font-size:
       broadcasts: [{ names: ["FOX"] }], competitors: [mk("8", "away", "DET", "Detroit Lions", "0076b6", "12-2", 0, []), mk("9", "home", "GB", "Green Bay Packers", "203731", "10-4", 0, [])] }] },
   ] };
 
+  const DEMO_PLAYERS = [
+    { team: { id: "13" }, statistics: [
+      { name: "passing", labels: ["C/ATT", "YDS", "AVG", "TD", "INT"], athletes: [{ athlete: { shortName: "G. Minshew" }, stats: ["14/22", "131", "6.0", "1", "0"] }] },
+      { name: "rushing", labels: ["CAR", "YDS", "AVG", "TD"], athletes: [{ athlete: { shortName: "A. Jeanty" }, stats: ["9", "41", "4.6", "0"] }, { athlete: { shortName: "Z. White" }, stats: ["4", "12", "3.0", "0"] }, { athlete: { shortName: "G. Minshew" }, stats: ["2", "4", "2.0", "0"] }, { athlete: { shortName: "X. Extra" }, stats: ["1", "0", "0", "0"] }] },
+      { name: "receiving", labels: ["REC", "YDS", "AVG", "TD"], athletes: [{ athlete: { shortName: "B. Bowers" }, stats: ["5", "62", "12.4", "1"] }, { athlete: { shortName: "J. Meyers" }, stats: ["4", "40", "10.0", "0"] }] } ] },
+    { team: { id: "12" }, statistics: [
+      { name: "passing", labels: ["C/ATT", "YDS", "AVG", "TD", "INT"], athletes: [{ athlete: { shortName: "P. Mahomes" }, stats: ["19/26", "212", "8.2", "1", "0"] }] },
+      { name: "rushing", labels: ["CAR", "YDS", "AVG", "TD"], athletes: [{ athlete: { shortName: "I. Pacheco" }, stats: ["14", "58", "4.1", "1"] }, { athlete: { shortName: "K. Hunt" }, stats: ["6", "21", "3.5", "0"] }] },
+      { name: "receiving", labels: ["REC", "YDS", "AVG", "TD"], athletes: [{ athlete: { shortName: "T. Kelce" }, stats: ["6", "88", "14.7", "1"] }, { athlete: { shortName: "X. Worthy" }, stats: ["4", "71", "17.8", "0"] }, { athlete: { shortName: "R. Rice" }, stats: ["3", "30", "10.0", "0"] }] } ] } ];
   const DEMO_SUMMARY = { gameInfo: { attendance: 73812, weather: { displayValue: "Clear", temperature: 38 } },
     leaders: [
       { team: { id: "13", abbreviation: "LV" }, leaders: [{ name: "passingYards", displayName: "Passing Leader", leaders: [{ displayValue: "14/22, 131 YDS, 1 TD", athlete: { shortName: "G. Minshew" } }] }, { name: "rushingYards", displayName: "Rushing Leader", leaders: [{ displayValue: "9 CAR, 41 YDS", athlete: { shortName: "A. Jeanty" } }] }] },
