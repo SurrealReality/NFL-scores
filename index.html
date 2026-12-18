@@ -178,14 +178,32 @@ aside.detail .sub { color: var(--muted); font-size: 13px; }
 .modes { margin: 10px 0 0; padding: 0 16px; display: flex; gap: 6px; overflow-x: auto; }
 .modes button { flex: none; border: 1px solid var(--line); background: var(--chip); color: var(--ink); border-radius: 99px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; backdrop-filter: blur(10px); }
 .modes button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-body.m-cards .layout { max-width: 1300px; grid-template-columns: 1fr; }
+body.m-cards .layout, body.m-matrix .layout { max-width: 1300px; grid-template-columns: 1fr; }
 body.m-cards #list { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; align-items: start; }
 body.m-cards .day { grid-column: 1 / -1; margin-bottom: 0; }
 body.m-cards .game { margin-bottom: 0; }
-body.m-cards aside.detail { position: fixed; inset: 0; z-index: 20; border-radius: 0; border: 0; overflow: auto; background: var(--bg); max-height: none; top: 0;
+body.m-cards aside.detail, body.m-matrix aside.detail { position: fixed; inset: 0; z-index: 20; border-radius: 0; border: 0; overflow: auto; background: var(--bg); max-height: none; top: 0;
   padding: calc(env(safe-area-inset-top) + 14px) max(16px, calc((100vw - 640px) / 2)) 40px; transform: translateY(100%); transition: transform .25s ease; visibility: hidden; }
-body.m-cards aside.detail.open { transform: none; visibility: visible; }
-body.m-cards .back { display: inline-block; }
+body.m-cards aside.detail.open, body.m-matrix aside.detail.open { transform: none; visibility: visible; }
+body.m-cards .back, body.m-matrix .back { display: inline-block; }
+
+.mx-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 22px; background: var(--card); backdrop-filter: blur(18px); box-shadow: 0 10px 28px #0000001f; }
+table.mx { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 14px; }
+.mx th { position: sticky; top: 0; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-align: center; padding: 12px 8px; white-space: nowrap; }
+.mx th:first-child, .mx td:first-child { text-align: left; padding-left: 16px; position: sticky; left: 0; background: var(--card-solid, var(--bg)); z-index: 1; }
+.mx tr.g { cursor: pointer; border-top: 1px solid var(--line); }
+.mx tr.g:hover { background: var(--chip); }
+.mx td { padding: 10px 8px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mx .tm { display: flex; align-items: center; gap: 8px; font-weight: 700; line-height: 1.5; }
+.mx .tm img { width: 20px; height: 20px; object-fit: contain; }
+.mx .tm .s { margin-left: auto; padding-left: 14px; font-weight: 900; }
+.mx .tm.lo { color: var(--muted); }
+.mx .st2 { font-size: 11px; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+.mx .st2.live { color: var(--live); }
+.mx .pair { display: inline-flex; gap: 6px; align-items: baseline; }
+.mx .pair b { font-weight: 900; } .mx .pair span { color: var(--muted); }
+.mx .pair i { color: var(--line); font-style: normal; }
+.mx tr.day td { padding: 14px 16px 6px; text-align: left; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border-top: 0; }
 </style>
 </head>
 <body>
@@ -201,6 +219,7 @@ body.m-cards .back { display: inline-block; }
 <div class="modes" id="modes">
   <button data-mode="split">Split</button>
   <button data-mode="cards">Multi-column cards</button>
+  <button data-mode="matrix">Stat matrix</button>
 </div>
 
 <div class="layout">
@@ -333,10 +352,49 @@ body.m-cards .back { display: inline-block; }
     </button>`;
   }
 
+  const MX_COLS = [
+    { keys: ["totalYards"], label: "Total Yds" },
+    { keys: ["netPassingYards", "passingYards"], label: "Pass" },
+    { keys: ["rushingYards"], label: "Rush" },
+    { keys: ["yardsPerPlay"], label: "Yds/Play" },
+    { keys: ["firstDowns"], label: "1st Downs" },
+    { keys: ["thirdDownEff"], label: "3rd Down" },
+    { keys: ["possessionTime"], label: "Poss." },
+    { keys: ["turnovers"], label: "TO", low: true },
+  ];
+  function renderMatrix() {
+    const el = $("list");
+    let rows = "", lastDay = "";
+    for (const g of state.games) {
+      const d = dayFmt.format(g.date);
+      if (d !== lastDay) { rows += `<tr class="day"><td colspan="${MX_COLS.length + 1}">${esc(d)}</td></tr>`; lastDay = d; }
+      const sum = state.summaries[g.id];
+      const teams = (sum && sum.boxscore && sum.boxscore.teams) || [];
+      const find = (id) => teams.find((t) => t.team && String(t.team.id) === String(id));
+      const A = find(g.away.id), H = find(g.home.id);
+      const pick = (t, keys) => { if (!t) return null; for (const k of keys) { const s = (t.statistics || []).find((x) => x.name === k); if (s && s.displayValue) return s.displayValue; } return null; };
+      const aw = g.away.score != null && g.state !== "pre" && Number(g.away.score) > Number(g.home.score);
+      const hw = g.state !== "pre" && Number(g.home.score) > Number(g.away.score);
+      const team = (t, lead) => `<div class="tm ${g.state !== "pre" && !lead ? "lo" : ""}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : ""}<span>${esc(t.name || t.abbr)}</span>${g.state !== "pre" ? `<span class="s">${esc(t.score)}</span>` : ""}</div>`;
+      const cells = MX_COLS.map((c) => {
+        if (g.state === "pre") return `<td>\u2013</td>`;
+        const a = pick(A, c.keys), h = pick(H, c.keys);
+        if (a == null || h == null) return `<td><span style="color:var(--muted)">${sum === null ? "\u2026" : "\u2013"}</span></td>`;
+        const an = num(a), hn = num(h);
+        const aWin = an !== hn && (c.low ? an < hn : an > hn), hWin = an !== hn && (c.low ? hn < an : hn > an);
+        return `<td><span class="pair">${aWin ? `<b>${esc(a)}</b>` : `<span>${esc(a)}</span>`}<i>|</i>${hWin ? `<b>${esc(h)}</b>` : `<span>${esc(h)}</span>`}</span></td>`;
+      }).join("");
+      rows += `<tr class="g" data-id="${esc(g.id)}"><td><div class="st2 ${g.state === "in" ? "live" : ""}">${esc(g.state === "pre" ? timeFmt.format(g.date) : (g.detail || "Final"))}</div>${team(g.away, !hw)}${team(g.home, !aw)}</td>${cells}</tr>`;
+      if (g.state !== "pre") loadSummary(g);
+    }
+    el.innerHTML = `<div class="mx-wrap"><table class="mx"><thead><tr><th>Game</th>${MX_COLS.map((c) => `<th>${esc(c.label)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div><div class="sub" style="margin:10px 6px;text-align:center">Away | Home. Bold marks the team that's ahead in each stat.</div>`;
+  }
+
   function renderList() {
     $("weekLabel").textContent = weekLabel();
     const el = $("list");
     if (!state.games.length) { el.innerHTML = `<div class="note">No games found for this week.</div>`; return; }
+    if (state.mode === "matrix") { renderMatrix(); $("prev").disabled = !(state.viewing && state.viewing.week > 1 || (state.viewing && state.viewing.seasontype === 3)); renderDetail(); return; }
     let html = "", lastDay = "";
     for (const g of state.games) {
       const d = dayFmt.format(g.date);
@@ -490,6 +548,7 @@ body.m-cards .back { display: inline-block; }
       if (!res.ok) throw new Error("HTTP " + res.status);
       state.summaries[g.id] = await res.json();
     } catch (_) { state.summaries[g.id] = false; }      // false = not available
+    if (state.mode === "matrix") renderMatrix();
     if (state.selected === g.id) renderDetail();
   }
 
@@ -527,11 +586,11 @@ body.m-cards .back { display: inline-block; }
   }
 
   // ---------- dashboard modes ----------
-  const MODES = ["split", "cards"];
+  const MODES = ["split", "cards", "matrix"];
   function setMode(m, save) {
     if (!MODES.includes(m)) m = "split";
     state.mode = m;
-    document.body.classList.remove("m-split", "m-cards");
+    document.body.classList.remove("m-split", "m-cards", "m-matrix");
     document.body.classList.add("m-" + m);
     document.querySelectorAll("#modes button").forEach((b) => b.classList.toggle("on", b.dataset.mode === m));
     if (save) { try { localStorage.setItem("nflMode", m); } catch (_) {} }
@@ -545,7 +604,7 @@ body.m-cards .back { display: inline-block; }
 
   // ---------- behaviour ----------
   $("list").addEventListener("click", (e) => {
-    const b = e.target.closest(".game"); if (!b) return;
+    const b = e.target.closest(".game, tr.g"); if (!b) return;
     state.selected = b.dataset.id;
     renderList();
   });
