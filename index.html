@@ -119,7 +119,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 16
   const params = new URLSearchParams(location.search);
   const DEMO = params.has("demo");
 
-  const state = { games: [], selected: null, season: null, week: null, viewing: null, timer: null };
+  const state = { summaries: {}, games: [], selected: null, season: null, week: null, viewing: null, timer: null };
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const hex = (h, fallback) => (h && /^[0-9a-f]{6}$/i.test(h) ? "#" + h : fallback);
@@ -174,6 +174,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 16
         last: (sit.lastPlay && sit.lastPlay.text) || "",
       } : null,
       note: ((comp.notes || [])[0] || {}).headline || "",
+      compLeaders: comp.leaders || [],
     };
   }
 
@@ -258,40 +259,88 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 16
     return `<table class="ls"><tr><th></th>${heads.map((h) => `<th>${h}</th>`).join("")}<th>T</th></tr>${row(g.away)}${row(g.home)}</table>`;
   }
 
-  function leadersBlock(g) {
-    const cats = {};
-    for (const t of [g.away, g.home]) {
-      for (const c of t.leaders) {
-        const top = (c.leaders || [])[0]; if (!top || !top.athlete) continue;
-        const label = c.displayName && c.displayName !== c.name ? c.displayName : String(c.name || "").replace(/([A-Z])/g, " $1").replace(/^./, (m) => m.toUpperCase());
-        (cats[label] ||= []).push(`<b>${esc(top.athlete.shortName || top.athlete.displayName)}</b> (${esc(t.abbr)}) ${esc(top.displayValue || "")}`);
-      }
+  const SUMMARY = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary";
+  async function loadSummary(g) {
+    if (g.state === "pre" || state.summaries[g.id] !== undefined) return;
+    state.summaries[g.id] = null;                       // null = loading
+    try {
+      const res = DEMO ? (g.id === "2" ? { ok: true, json: async () => DEMO_SUMMARY } : { ok: false, status: 404 })
+                       : await fetch(SUMMARY + "?event=" + encodeURIComponent(g.id), { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      state.summaries[g.id] = await res.json();
+    } catch (_) { state.summaries[g.id] = false; }      // false = not available
+    if (state.selected === g.id) renderDetail();
+  }
+
+  const pretty = (s) => String(s || "").replace(/([A-Z])/g, " $1").replace(/^./, (m) => m.toUpperCase()).trim();
+  const catLabel = (c) => (c.displayName && c.displayName !== c.name ? c.displayName : pretty(c.name)).replace(/\s*Leaders?$/i, "");
+
+  function leadersBlock(g, sum) {
+    const byId = { [g.away.id]: g.away.abbr, [g.home.id]: g.home.abbr };
+    const cats = new Map();
+    const add = (c, abbr, teamId) => {
+      const top = (c.leaders || [])[0]; if (!top || !top.athlete) return;
+      const ab = abbr || byId[String((top.team && top.team.id) || teamId || "")] || "";
+      const label = catLabel(c);
+      const list = cats.get(label) || [];
+      list.push(`<b>${esc(top.athlete.shortName || top.athlete.displayName || "")}</b>${ab ? " (" + esc(ab) + ")" : ""} ${esc(top.displayValue || "")}`);
+      cats.set(label, list);
+    };
+    if (sum && Array.isArray(sum.leaders) && sum.leaders.length) {
+      for (const t of sum.leaders) for (const c of t.leaders || []) add(c, t.team && t.team.abbreviation, t.team && t.team.id);
+    } else if ((g.compLeaders || []).length) {
+      for (const c of g.compLeaders) add(c, "", "");
+    } else {
+      for (const t of [g.away, g.home]) for (const c of t.leaders) add(c, t.abbr, t.id);
     }
-    const rows = Object.entries(cats).map(([k, v]) => `<div class="leader"><span>${esc(k)}</span><span>${v.join("<br>")}</span></div>`).join("");
+    const rows = [...cats].map(([k, v]) => `<div class="leader"><span>${esc(k)}</span><span>${v.join("<br>")}</span></div>`).join("");
     return rows ? `<h3>Game leaders</h3>${rows}` : "";
+  }
+
+  function scoringBlock(g, sum) {
+    const plays = (sum && Array.isArray(sum.scoringPlays) && sum.scoringPlays) || [];
+    if (!plays.length) return "";
+    const byId = { [g.away.id]: g.away.abbr, [g.home.id]: g.home.abbr };
+    const rows = plays.map((p) => {
+      const ab = byId[String(p.team && p.team.id)] || "";
+      const n = p.period && p.period.number;
+      const when = [n ? (n > 4 ? "OT" : "Q" + n) : "", p.clock && p.clock.displayValue].filter(Boolean).join(" ");
+      return `<div class="leader"><span>${esc(when)}</span><span><b>${esc(ab)}</b> ${esc((p.type && p.type.text) || "")}<br>` +
+        `<small style="color:var(--muted)">${esc(p.text || "")}</small><br>${esc(g.away.abbr)} ${esc(p.awayScore ?? "")} \u2013 ${esc(g.home.abbr)} ${esc(p.homeScore ?? "")}</span></div>`;
+    }).join("");
+    return `<h3>Scoring</h3>${rows}`;
   }
 
   function renderDetail() {
     const el = $("detail");
     const g = state.games.find((x) => x.id === state.selected);
-    if (!g) { el.classList.remove("open"); el.innerHTML = `<div class="empty"><b>Pick a game</b>Tap any game to see the line score, leaders, and where it's being played.</div>`; return; }
+    if (!g) { el.classList.remove("open"); el.innerHTML = `<div class="empty"><b>Pick a game</b>Tap any game to see the line score, scoring, leaders, and where it's being played.</div>`; return; }
+    const sum = state.summaries[g.id];
+    const gi = (sum && sum.gameInfo) || {};
+    const wx = g.weather || (gi.weather ? [gi.weather.displayValue, gi.weather.temperature != null ? gi.weather.temperature + "\u00B0" : ""].filter(Boolean).join(", ") : "");
     const facts = [
       ["Kickoff", timeFmt.format(g.date)],
       g.network && ["TV", g.network],
       g.venue && ["Stadium", g.venue],
-      g.weather ? ["Weather", g.weather] : g.indoor ? ["Weather", "Indoors"] : null,
+      wx ? ["Weather", wx] : g.indoor ? ["Weather", "Indoors"] : null,
+      gi.attendance ? ["Attendance", Number(gi.attendance).toLocaleString()] : null,
       g.state === "in" && g.situ && g.situ.dd && ["Situation", g.situ.dd],
       g.state === "in" && g.situ && g.situ.last && ["Last play", g.situ.last],
     ].filter(Boolean);
+    const status = g.state === "pre" ? "" : sum === null ? `<div class="sub">Loading player stats\u2026</div>`
+      : sum === false && !leadersBlock(g, null) ? `<div class="sub">Player stats aren't available for this game yet.</div>` : "";
     el.innerHTML = `<button class="back" id="back">\u2039 All games</button>
       <h2>${esc(g.away.name)} <span style="color:var(--muted);font-weight:600">at</span> ${esc(g.home.name)}</h2>
       <div class="sub">${esc(g.state === "pre" ? dayFmt.format(g.date) : g.long || g.detail)}${g.note ? " \u00B7 " + esc(g.note) : ""}</div>
       ${g.state !== "pre" ? lineScore(g) : ""}
-      ${g.state !== "pre" ? leadersBlock(g) : ""}
+      ${g.state !== "pre" ? scoringBlock(g, sum) : ""}
+      ${g.state !== "pre" ? leadersBlock(g, sum) : ""}
+      ${status}
       <h3>Game info</h3>
       <div class="facts">${facts.map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join("")}</div>`;
     el.classList.add("open");
     $("back").onclick = () => { state.selected = null; renderList(); };
+    loadSummary(g);
   }
 
   // ---------- behaviour ----------
@@ -328,7 +377,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 16
     if (DEMO) return;
     state.timer = setTimeout(async () => {
       if (document.hidden) return schedule();
-      try { await load(state.viewing.week === (state.current && state.current.week) && state.viewing.seasontype === (state.current && state.current.seasontype) ? {} : state.viewing); renderList(); } catch (_) {}
+      try { state.summaries = {}; await load(state.viewing.week === (state.current && state.current.week) && state.viewing.seasontype === (state.current && state.current.seasontype) ? {} : state.viewing); renderList(); } catch (_) {}
       schedule();
     }, live ? 20000 : soon ? 45000 : 5 * 60 * 1000);
   }
@@ -355,6 +404,14 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 16
     { id: "3", date: soon(28), competitions: [{ venue: { fullName: "Lambeau Field", address: { city: "Green Bay", state: "WI" } }, status: { type: { state: "pre", shortDetail: "Sun 4:25" } },
       broadcasts: [{ names: ["FOX"] }], competitors: [mk("8", "away", "DET", "Detroit Lions", "0076b6", "12-2", 0, []), mk("9", "home", "GB", "Green Bay Packers", "203731", "10-4", 0, [])] }] },
   ] };
+
+  const DEMO_SUMMARY = { gameInfo: { attendance: 73812, weather: { displayValue: "Clear", temperature: 38 } },
+    leaders: [
+      { team: { id: "13", abbreviation: "LV" }, leaders: [{ name: "passingYards", displayName: "Passing Leader", leaders: [{ displayValue: "14/22, 131 YDS, 1 TD", athlete: { shortName: "G. Minshew" } }] }, { name: "rushingYards", displayName: "Rushing Leader", leaders: [{ displayValue: "9 CAR, 41 YDS", athlete: { shortName: "A. Jeanty" } }] }] },
+      { team: { id: "12", abbreviation: "KC" }, leaders: [{ name: "passingYards", displayName: "Passing Leader", leaders: [{ displayValue: "19/26, 212 YDS, 1 TD", athlete: { shortName: "P. Mahomes" } }] }, { name: "receivingYards", displayName: "Receiving Leader", leaders: [{ displayValue: "6 REC, 88 YDS", athlete: { shortName: "T. Kelce" } }] }] } ],
+    scoringPlays: [
+      { type: { text: "Touchdown" }, text: "P. Mahomes 12 yd pass to T. Kelce (H. Butker kick)", awayScore: 0, homeScore: 7, period: { number: 1 }, clock: { displayValue: "9:41" }, team: { id: "12" } },
+      { type: { text: "Field Goal" }, text: "D. Carlson 44 yd field goal", awayScore: 3, homeScore: 7, period: { number: 1 }, clock: { displayValue: "2:10" }, team: { id: "13" } } ] };
 
   // ---------- go ----------
   renderDetail();
