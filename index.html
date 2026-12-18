@@ -109,6 +109,83 @@ table.ls td.t { font-weight: 800; }
 .note { padding: 40px 18px; text-align: center; color: var(--muted); }
 .note button { margin-top: 12px; border: 0; background: var(--accent); color: #fff; padding: 10px 18px; border-radius: 99px; font-weight: 700; cursor: pointer; }
 footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 16px 28px; }
+/* ---- game detail panel ---- */
+aside.detail .hero { margin-bottom: 4px; }
+aside.detail .sub { color: var(--muted); font-size: 13px; }
+.pod { position: relative; border: 1px solid var(--line); border-radius: 14px; padding: 11px 12px; margin-top: 12px;
+  background: color-mix(in srgb, var(--ink) 4%, transparent); box-shadow: inset 0 1px 0 #ffffff12; }
+.sh { display: flex; align-items: center; gap: 6px; margin: 22px 2px 8px; color: var(--muted);
+  font: 800 10.5px/1 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; letter-spacing: .07em; text-transform: uppercase; }
+.sh svg, .cat svg, .chip svg { width: 13px; height: 13px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sh em, .cat em { margin-left: auto; font-style: normal; font-weight: 600; letter-spacing: 0; opacity: .75; text-transform: none; }
+.live b { font-size: 14px; } .live p { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
+.bp { display: inline-block; margin-right: 8px; padding: 3px 8px; border-radius: 99px; font: 800 10.5px/1.2 ui-rounded, system-ui, sans-serif;
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+/* quarter table */
+.qpod { padding: 8px 10px; }
+.qr { display: grid; align-items: center; gap: 2px; padding: 7px 0; font-variant-numeric: tabular-nums; font-size: 14px; }
+.qr + .qr { border-top: 1px solid var(--line); }
+.qr > span { text-align: right; }
+.qr > span:first-child { text-align: left; }
+.qh { padding: 2px 0 6px; font: 800 10px/1 ui-rounded, system-ui, sans-serif; color: var(--muted); letter-spacing: .04em; }
+.qt { display: flex; align-items: center; gap: 7px; font-weight: 800; }
+.qt i { width: 4px; height: 16px; border-radius: 3px; background: var(--c); }
+.tot { font-weight: 800; font-size: 15px; color: var(--muted); } .tot.w { color: var(--ink); }
+/* team stat bars */
+.st + .st { margin-top: 11px; }
+.stv { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.stv span { color: var(--muted); font-weight: 500; min-width: 64px; }
+.stv span.r { text-align: right; }
+.stv span.w { color: var(--ink); font-weight: 800; }
+.stv .lab { flex: 1; min-width: 0; text-align: center; font-weight: 600; font-size: 11.5px; }
+.bars { display: flex; gap: 4px; margin-top: 5px; height: 6px; }
+.bars i { border-radius: 99px; min-width: 6px; }
+/* player leaders */
+.pgroup + .pgroup { margin-top: 12px; }
+.cat { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 5%, transparent);
+  color: var(--muted); font: 800 10.5px/1 ui-rounded, system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.cat svg { color: var(--accent); stroke: var(--accent); }
+.prow { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 8px 10px; border-radius: 13px;
+  border: 1px solid var(--line); background: color-mix(in srgb, var(--ink) 3%, transparent); }
+.dv { width: 1px; align-self: stretch; background: var(--line); }
+.pc { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.pc.h { flex-direction: row-reverse; text-align: right; }
+.pc .pt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pc strong { font-size: 13.5px; font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc small { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.prow.la .pc.a strong, .prow.lh .pc.h strong { color: var(--ink); font-weight: 800; }
+.prow.la .pc.a small, .prow.lh .pc.h small { color: var(--ink); }
+.av { flex: none; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+  border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 25%, transparent); font: 800 11px ui-rounded, system-ui, sans-serif; }
+.av img { width: 100%; height: 100%; object-fit: cover; } .av b { font-weight: 800; }
+.pc.none { visibility: hidden; }
+/* scoring timeline */
+.tl { position: relative; margin-top: 6px; padding-left: 4px; }
+.ti { position: relative; padding: 2px 0 14px 22px; border-left: 2px solid var(--line); margin-left: 6px; }
+.ti i { position: absolute; left: -7px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 28%, transparent); }
+.th { display: flex; align-items: baseline; gap: 8px; font-size: 13px; }
+.th b { font-weight: 800; } .th span { color: var(--muted); font-weight: 600; } .th em { margin-left: auto; font-style: normal; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ti p { margin: 3px 0 4px; font-size: 13px; color: var(--ink); opacity: .85; }
+.rs { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; } .rs b { color: var(--ink); }
+/* info chips */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border-radius: 99px; font-size: 12.5px; font-weight: 600;
+  background: var(--chip); border: 1px solid var(--line); }
+.chip svg { color: var(--muted); }
+
+
+/* ---- dashboard modes ---- */
+.modes { margin: 10px 0 0; padding: 0 16px; display: flex; gap: 6px; overflow-x: auto; }
+.modes button { flex: none; border: 1px solid var(--line); background: var(--chip); color: var(--ink); border-radius: 99px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; backdrop-filter: blur(10px); }
+.modes button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+body.m-cards .layout { max-width: 1300px; grid-template-columns: 1fr; }
+body.m-cards #list { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; align-items: start; }
+body.m-cards .day { grid-column: 1 / -1; margin-bottom: 0; }
+body.m-cards .game { margin-bottom: 0; }
+body.m-cards aside.detail { position: fixed; inset: 0; z-index: 20; border-radius: 0; border: 0; overflow: auto; background: var(--bg); max-height: none; top: 0;
+  padding: calc(env(safe-area-inset-top) + 14px) max(16px, calc((100vw - 640px) / 2)) 40px; transform: translateY(100%); transition: transform .25s ease; visibility: hidden; }
+body.m-cards aside.detail.open { transform: none; visibility: visible; }
+body.m-cards .back { display: inline-block; }
 </style>
 </head>
 <body>
@@ -120,6 +197,11 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 16
     <button id="next" aria-label="Next week">&#8250;</button>
   </div>
 </header>
+
+<div class="modes" id="modes">
+  <button data-mode="split">Split</button>
+  <button data-mode="cards">Multi-column cards</button>
+</div>
 
 <div class="layout">
   <main id="list" aria-live="polite"><div class="note">Loading games&hellip;</div></main>
@@ -266,11 +348,136 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 16
     renderDetail();
   }
 
-  function lineScore(g) {
+  // ---------- game detail panel ----------
+  const ICONS = {
+    bars: "M18 20V10M12 20V4M6 20v-6",
+    users: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+    flag: "M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7",
+    pin: "M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0zM12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+    tv: "M2 7h20v15H2zM17 2l-5 5-5-5",
+    cloud: "M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z",
+    clock: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2",
+    list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
+    pass: "M2 12l20-9-9 20-2-9z",
+    run: "M13 4a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 21l3-7 3 3v6M9 14l1-5 4 1 3 4",
+    hand: "M18 11V6a2 2 0 0 0-4 0v1M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 0 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-5.9-2.4L3.4 16a2 2 0 0 1 3-2.7L8 15",
+  };
+  const ico = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n] || ICONS.bars}"/></svg>`;
+  const sh = (icon, title, right) => `<div class="sh">${ico(icon)}<span>${esc(title)}</span>${right ? `<em>${esc(right)}</em>` : ""}</div>`;
+
+  function quarterTable(g) {
     const n = Math.max(g.away.lines.length, g.home.lines.length, 4);
-    const heads = Array.from({ length: n }, (_, i) => (i < 4 ? i + 1 : i === 4 ? "OT" : "OT" + (i - 3)));
-    const row = (t) => `<tr><td>${esc(t.abbr)}</td>${heads.map((_, i) => `<td>${t.lines[i] ?? (g.state === "pre" ? "" : "\u2013")}</td>`).join("")}<td class="t">${t.score ?? ""}</td></tr>`;
-    return `<table class="ls"><tr><th></th>${heads.map((h) => `<th>${h}</th>`).join("")}<th>T</th></tr>${row(g.away)}${row(g.home)}</table>`;
+    const heads = Array.from({ length: n }, (_, i) => (i < 4 ? "Q" + (i + 1) : i === 4 ? "OT" : "OT" + (i - 3)));
+    const cols = `grid-template-columns: minmax(64px,1fr) repeat(${n}, 32px) 42px`;
+    const lead = (t, o) => t.score != null && o.score != null && t.score > o.score;
+    const row = (t, o, c) => `<div class="qr" style="${cols}"><span class="qt" style="--c:${c}"><i></i>${esc(t.abbr)}</span>${heads.map((_, i) => `<span>${t.lines[i] ?? (g.state === "pre" ? "" : "\u2013")}</span>`).join("")}<span class="tot ${lead(t, o) ? "w" : ""}">${t.score ?? ""}</span></div>`;
+    return `<div class="pod qpod"><div class="qr qh" style="${cols}"><span>TEAM</span>${heads.map((h) => `<span>${h}</span>`).join("")}<span>T</span></div>${row(g.away, g.home, g.away.color)}${row(g.home, g.away, g.home.color)}</div>`;
+  }
+
+  // team stat comparison (needs the game summary's box score)
+  const STAT_DEFS = [
+    { keys: ["totalYards"], label: "Total Yards" },
+    { keys: ["netPassingYards", "passingYards"], label: "Passing Yards" },
+    { keys: ["rushingYards"], label: "Rushing Yards" },
+    { keys: ["yardsPerPlay"], label: "Yards / Play" },
+    { keys: ["firstDowns"], label: "First Downs" },
+    { keys: ["thirdDownEff"], label: "3rd Down" },
+    { keys: ["redZoneAttempts", "redZoneEff"], label: "Red Zone" },
+    { keys: ["possessionTime"], label: "Time of Poss." },
+    { keys: ["turnovers"], label: "Turnovers", low: true },
+    { keys: ["sacksYardsLost"], label: "Sacked", low: true },
+  ];
+  const num = (v) => {
+    const s = String(v ?? "");
+    const t = s.match(/^(\d+):(\d+)$/);
+    if (t) return Number(t[1]) * 60 + Number(t[2]);
+    const m = s.match(/-?\d+(\.\d+)?/);
+    return m ? parseFloat(m[0]) : 0;
+  };
+  function teamStatsBlock(g, sum) {
+    const teams = (sum && sum.boxscore && sum.boxscore.teams) || [];
+    const find = (id) => teams.find((t) => t.team && String(t.team.id) === String(id));
+    const A = find(g.away.id), H = find(g.home.id);
+    if (!A || !H) return "";
+    const pick = (t, keys) => { for (const k of keys) { const s = (t.statistics || []).find((x) => x.name === k); if (s && s.displayValue != null && s.displayValue !== "") return s.displayValue; } return null; };
+    const rows = STAT_DEFS.map((d) => {
+      const a = pick(A, d.keys), h = pick(H, d.keys);
+      if (a == null || h == null) return "";
+      const an = num(a), hn = num(h);
+      const adv = Math.abs(an - hn) < 0.001 ? 0 : (d.low ? (an < hn ? -1 : 1) : (an > hn ? -1 : 1));   // -1 away, 1 home
+      const tot = an + hn;
+      const ar = tot > 0 ? Math.min(Math.max(an / tot, 0.08), 0.92) : 0.5;
+      return `<div class="st"><div class="stv"><span class="${adv === -1 ? "w" : ""}">${esc(a)}</span><span class="lab">${esc(d.label)}</span><span class="r ${adv === 1 ? "w" : ""}">${esc(h)}</span></div>
+        <div class="bars"><i style="flex:${ar};background:${g.away.color};opacity:${adv === -1 ? 1 : .45}"></i><i style="flex:${1 - ar};background:${g.home.color};opacity:${adv === 1 ? 1 : .45}"></i></div></div>`;
+    }).join("");
+    return rows ? `${sh("bars", "Team stats comparison", g.away.abbr + " vs " + g.home.abbr)}<div class="pod">${rows}</div>` : "";
+  }
+
+  // player leaders, paired away | home
+  const pretty = (s) => String(s || "").replace(/([A-Z])/g, " $1").replace(/^./, (m) => m.toUpperCase()).trim();
+  const catLabel = (c) => {
+    const raw = (c.displayName && c.displayName !== c.name ? c.displayName : pretty(c.name)).replace(/\s*Leaders?$/i, "");
+    return /pass/i.test(raw) ? "Passing" : /rush/i.test(raw) ? "Rushing" : /rec(eiv|\b)/i.test(raw) ? "Receiving" : raw;
+  };
+  const catIcon = (l) => (/pass/i.test(l) ? "pass" : /rush/i.test(l) ? "run" : /rec/i.test(l) ? "hand" : "users");
+  function leaderPairs(g, sum) {
+    const map = new Map();
+    const add = (c, teamId) => {
+      const top = (c.leaders || [])[0]; if (!top || !top.athlete) return;
+      const id = String((top.team && top.team.id) || teamId || "");
+      const which = id === g.away.id ? "away" : id === g.home.id ? "home" : null; if (!which) return;
+      const label = catLabel(c);
+      const a = top.athlete;
+      const entry = map.get(label) || {};
+      if (!entry[which]) entry[which] = { name: a.shortName || a.displayName || "", line: top.displayValue || "", img: (a.headshot && a.headshot.href) || "" };
+      map.set(label, entry);
+    };
+    if (sum && Array.isArray(sum.leaders) && sum.leaders.length) {
+      for (const t of sum.leaders) for (const c of t.leaders || []) add(c, t.team && t.team.id);
+    }
+    for (const c of g.compLeaders || []) add(c, "");
+    for (const t of [g.away, g.home]) for (const c of t.leaders || []) add(c, t.id);
+    const rank = (l) => { const i = ["pass", "rush", "rec"].findIndex((k) => l.toLowerCase().includes(k)); return i < 0 ? 9 : i; };
+    return [...map].sort((x, y) => rank(x[0]) - rank(y[0])).map(([label, v]) => ({ label, ...v }));
+  }
+  function playerCell(p, color, g, side) {
+    if (!p) return `<div class="pc none"></div>`;
+    const ini = p.name.replace(/[^A-Za-z. ]/g, "").split(/[ .]+/).filter(Boolean).slice(-2).map((x) => x[0]).join("").toUpperCase();
+    const av = p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy">` : `<b>${esc(ini)}</b>`;
+    return `<div class="pc ${side}"><span class="av" style="--c:${color}">${av}</span><div class="pt"><strong>${esc(p.name)}</strong><small>${esc(p.line)}</small></div></div>`;
+  }
+  function leadersBlock(g, sum) {
+    const pairs = leaderPairs(g, sum);
+    if (!pairs.length) return "";
+    const key = (p) => { if (!p) return 0; const m = String(p.line).match(/(\d+)\s*YDS/i) || String(p.line).match(/\d+/); return m ? parseFloat(m[1] || m[0]) : 0; };
+    const body = pairs.map((r) => {
+      const ka = key(r.away), kh = key(r.home);
+      return `<div class="pgroup"><div class="cat">${ico(catIcon(r.label))}<span>${esc(r.label)}</span><em>${esc(g.away.abbr)} vs ${esc(g.home.abbr)}</em></div>
+        <div class="prow ${ka > kh ? "la" : kh > ka ? "lh" : ""}">${playerCell(r.away, g.away.color, g, "a")}<span class="dv"></span>${playerCell(r.home, g.home.color, g, "h")}</div></div>`;
+    }).join("");
+    return `${sh("users", "Game leaders")}${body}`;
+  }
+
+  // scoring timeline
+  function scoringBlock(g, sum) {
+    const plays = (sum && Array.isArray(sum.scoringPlays) && sum.scoringPlays) || [];
+    if (!plays.length) return "";
+    const byId = { [g.away.id]: g.away, [g.home.id]: g.home };
+    const rows = plays.map((p) => {
+      const t = byId[String(p.team && p.team.id)];
+      const n = p.period && p.period.number;
+      const when = [n ? (n > 4 ? "OT" : "Q" + n) : "", p.clock && p.clock.displayValue].filter(Boolean).join(" ");
+      return `<div class="ti" style="--c:${t ? t.color : "#778"}"><i></i><div class="th"><b>${esc(t ? t.abbr : "")}</b><span>${esc((p.type && p.type.text) || "")}</span><em>${esc(when)}</em></div>
+        <p>${esc(p.text || "")}</p><div class="rs">${esc(g.away.abbr)} <b>${esc(p.awayScore ?? "")}</b> \u2013 <b>${esc(p.homeScore ?? "")}</b> ${esc(g.home.abbr)}</div></div>`;
+    }).join("");
+    return `${sh("list", "Scoring summary")}<div class="tl">${rows}</div>`;
+  }
+
+  function liveBlock(g) {
+    if (g.state !== "in" || !g.situ) return "";
+    const p = g.situ.poss === g.away.id ? g.away : g.situ.poss === g.home.id ? g.home : null;
+    if (!p && !g.situ.dd && !g.situ.last) return "";
+    return `<div class="pod live">${p ? `<span class="bp">${esc(p.abbr)} BALL</span>` : ""}<b>${esc(g.situ.dd || "")}</b>${g.situ.last ? `<p>${esc(g.situ.last)}</p>` : ""}</div>`;
   }
 
   const SUMMARY = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary";
@@ -286,76 +493,55 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 16
     if (state.selected === g.id) renderDetail();
   }
 
-  const pretty = (s) => String(s || "").replace(/([A-Z])/g, " $1").replace(/^./, (m) => m.toUpperCase()).trim();
-  const catLabel = (c) => (c.displayName && c.displayName !== c.name ? c.displayName : pretty(c.name)).replace(/\s*Leaders?$/i, "");
-
-  function leadersBlock(g, sum) {
-    const byId = { [g.away.id]: g.away.abbr, [g.home.id]: g.home.abbr };
-    const cats = new Map();
-    const add = (c, abbr, teamId) => {
-      const top = (c.leaders || [])[0]; if (!top || !top.athlete) return;
-      const ab = abbr || byId[String((top.team && top.team.id) || teamId || "")] || "";
-      const label = catLabel(c);
-      const list = cats.get(label) || [];
-      list.push(`<b>${esc(top.athlete.shortName || top.athlete.displayName || "")}</b>${ab ? " (" + esc(ab) + ")" : ""} ${esc(top.displayValue || "")}`);
-      cats.set(label, list);
-    };
-    if (sum && Array.isArray(sum.leaders) && sum.leaders.length) {
-      for (const t of sum.leaders) for (const c of t.leaders || []) add(c, t.team && t.team.abbreviation, t.team && t.team.id);
-    } else if ((g.compLeaders || []).length) {
-      for (const c of g.compLeaders) add(c, "", "");
-    } else {
-      for (const t of [g.away, g.home]) for (const c of t.leaders) add(c, t.abbr, t.id);
-    }
-    const rows = [...cats].map(([k, v]) => `<div class="leader"><span>${esc(k)}</span><span>${v.join("<br>")}</span></div>`).join("");
-    return rows ? `<h3>Game leaders</h3>${rows}` : "";
-  }
-
-  function scoringBlock(g, sum) {
-    const plays = (sum && Array.isArray(sum.scoringPlays) && sum.scoringPlays) || [];
-    if (!plays.length) return "";
-    const byId = { [g.away.id]: g.away.abbr, [g.home.id]: g.home.abbr };
-    const rows = plays.map((p) => {
-      const ab = byId[String(p.team && p.team.id)] || "";
-      const n = p.period && p.period.number;
-      const when = [n ? (n > 4 ? "OT" : "Q" + n) : "", p.clock && p.clock.displayValue].filter(Boolean).join(" ");
-      return `<div class="leader"><span>${esc(when)}</span><span><b>${esc(ab)}</b> ${esc((p.type && p.type.text) || "")}<br>` +
-        `<small style="color:var(--muted)">${esc(p.text || "")}</small><br>${esc(g.away.abbr)} ${esc(p.awayScore ?? "")} \u2013 ${esc(g.home.abbr)} ${esc(p.homeScore ?? "")}</span></div>`;
-    }).join("");
-    return `<h3>Scoring</h3>${rows}`;
-  }
-
   function renderDetail() {
     const el = $("detail");
     const g = state.games.find((x) => x.id === state.selected);
-    if (!g) { el.classList.remove("open"); el.innerHTML = `<div class="empty"><b>Pick a game</b>Tap any game to see the line score, scoring, leaders, and where it's being played.</div>`; return; }
+    if (!g) { el.classList.remove("open"); el.innerHTML = `<div class="empty"><b>Pick a game</b>Tap any game to see the quarter scores, team stats, player leaders, and scoring.</div>`; return; }
     const sum = state.summaries[g.id];
     const gi = (sum && sum.gameInfo) || {};
     const wx = g.weather || (gi.weather ? [gi.weather.displayValue, gi.weather.temperature != null ? gi.weather.temperature + "\u00B0" : ""].filter(Boolean).join(", ") : "");
-    const facts = [
-      ["Kickoff", timeFmt.format(g.date)],
-      g.network && ["TV", g.network],
-      g.venue && ["Stadium", g.venue],
-      wx ? ["Weather", wx] : g.indoor ? ["Weather", "Indoors"] : null,
-      gi.attendance ? ["Attendance", Number(gi.attendance).toLocaleString()] : null,
-      g.state === "in" && g.situ && g.situ.dd && ["Situation", g.situ.dd],
-      g.state === "in" && g.situ && g.situ.last && ["Last play", g.situ.last],
+    const chips = [
+      ["clock", timeFmt.format(g.date)],
+      g.network && ["tv", g.network],
+      g.venue && ["pin", g.venue],
+      wx ? ["cloud", wx] : g.indoor ? ["cloud", "Indoors"] : null,
+      gi.attendance ? ["users", Number(gi.attendance).toLocaleString() + " attending"] : null,
     ].filter(Boolean);
-    const status = g.state === "pre" ? "" : sum === null ? `<div class="sub">Loading player stats\u2026</div>`
-      : sum === false && !leadersBlock(g, null) ? `<div class="sub">Player stats aren't available for this game yet.</div>` : "";
+    const stats = g.state === "pre" ? "" : teamStatsBlock(g, sum);
+    const leaders = g.state === "pre" ? "" : leadersBlock(g, sum);
+    const note = g.state === "pre" ? ""
+      : sum === null ? `<div class="sub">Loading team stats and players\u2026</div>`
+      : sum === false && !leaders ? `<div class="sub">Team stats and players aren't available for this game yet.</div>` : "";
     el.innerHTML = `<button class="back" id="back">\u2039 All games</button>
-      <h2>${esc(g.away.name)} <span style="color:var(--muted);font-weight:600">at</span> ${esc(g.home.name)}</h2>
-      <div class="sub">${esc(g.state === "pre" ? dayFmt.format(g.date) : g.long || g.detail)}${g.note ? " \u00B7 " + esc(g.note) : ""}</div>
-      ${g.state !== "pre" ? lineScore(g) : ""}
+      <div class="hero"><div class="bar">${statusPill(g)}${g.situ && g.situ.rz && g.state === "in" ? `<span class="pill rz">RED ZONE</span>` : ""}<span class="net">${esc(g.network)}</span></div>
+        <div class="matchup" style="--a:${g.away.color};--h:${g.home.color}">${side(g.away, g, "away")}<span class="vs">${g.state === "pre" ? "@" : "VS"}</span>${side(g.home, g, "home")}</div></div>
+      ${g.note ? `<div class="sub" style="text-align:center;margin-top:8px">${esc(g.note)}</div>` : ""}
+      ${liveBlock(g)}
+      ${g.state !== "pre" ? quarterTable(g) : ""}
+      ${stats}${leaders}${note}
       ${g.state !== "pre" ? scoringBlock(g, sum) : ""}
-      ${g.state !== "pre" ? leadersBlock(g, sum) : ""}
-      ${status}
-      <h3>Game info</h3>
-      <div class="facts">${facts.map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join("")}</div>`;
+      ${sh("pin", "Game info")}<div class="chips">${chips.map(([i, t]) => `<span class="chip">${ico(i)}${esc(t)}</span>`).join("")}</div>`;
     el.classList.add("open");
     $("back").onclick = () => { state.selected = null; renderList(); };
     loadSummary(g);
   }
+
+  // ---------- dashboard modes ----------
+  const MODES = ["split", "cards"];
+  function setMode(m, save) {
+    if (!MODES.includes(m)) m = "split";
+    state.mode = m;
+    document.body.classList.remove("m-split", "m-cards");
+    document.body.classList.add("m-" + m);
+    document.querySelectorAll("#modes button").forEach((b) => b.classList.toggle("on", b.dataset.mode === m));
+    if (save) { try { localStorage.setItem("nflMode", m); } catch (_) {} }
+    if (state.games.length) renderList();
+  }
+  $("modes").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (b) setMode(b.dataset.mode, true);
+  });
+  let savedMode = null; try { savedMode = localStorage.getItem("nflMode"); } catch (_) {}
+  setMode(params.get("mode") || savedMode || "split", false);
 
   // ---------- behaviour ----------
   $("list").addEventListener("click", (e) => {
@@ -423,6 +609,9 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 16
     leaders: [
       { team: { id: "13", abbreviation: "LV" }, leaders: [{ name: "passingYards", displayName: "Passing Leader", leaders: [{ displayValue: "14/22, 131 YDS, 1 TD", athlete: { shortName: "G. Minshew" } }] }, { name: "rushingYards", displayName: "Rushing Leader", leaders: [{ displayValue: "9 CAR, 41 YDS", athlete: { shortName: "A. Jeanty" } }] }] },
       { team: { id: "12", abbreviation: "KC" }, leaders: [{ name: "passingYards", displayName: "Passing Leader", leaders: [{ displayValue: "19/26, 212 YDS, 1 TD", athlete: { shortName: "P. Mahomes" } }] }, { name: "receivingYards", displayName: "Receiving Leader", leaders: [{ displayValue: "6 REC, 88 YDS", athlete: { shortName: "T. Kelce" } }] }] } ],
+    boxscore: { teams: [
+      { team: { id: "13" }, statistics: [{ name: "totalYards", displayValue: "188" }, { name: "netPassingYards", displayValue: "131" }, { name: "rushingYards", displayValue: "57" }, { name: "yardsPerPlay", displayValue: "4.1" }, { name: "firstDowns", displayValue: "11" }, { name: "thirdDownEff", displayValue: "3-9" }, { name: "possessionTime", displayValue: "14:32" }, { name: "turnovers", displayValue: "2" }, { name: "sacksYardsLost", displayValue: "3-21" }] },
+      { team: { id: "12" }, statistics: [{ name: "totalYards", displayValue: "301" }, { name: "netPassingYards", displayValue: "212" }, { name: "rushingYards", displayValue: "89" }, { name: "yardsPerPlay", displayValue: "6.2" }, { name: "firstDowns", displayValue: "17" }, { name: "thirdDownEff", displayValue: "6-10" }, { name: "possessionTime", displayValue: "20:48" }, { name: "turnovers", displayValue: "0" }, { name: "sacksYardsLost", displayValue: "1-6" }] } ] },
     scoringPlays: [
       { type: { text: "Touchdown" }, text: "P. Mahomes 12 yd pass to T. Kelce (H. Butker kick)", awayScore: 0, homeScore: 7, period: { number: 1 }, clock: { displayValue: "9:41" }, team: { id: "12" } },
       { type: { text: "Field Goal" }, text: "D. Carlson 44 yd field goal", awayScore: 3, homeScore: 7, period: { number: 1 }, clock: { displayValue: "2:10" }, team: { id: "13" } } ] };
