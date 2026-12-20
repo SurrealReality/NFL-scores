@@ -193,6 +193,17 @@
     const panel = t.closest("aside, #detail");
     open(t.dataset.pid, { name: nameEl ? nameEl.textContent.trim() : "", img: img ? img.src : "", back: panel ? "Game" : "Back" });
   }, true);
+  // iPhone Safari only turns a tap into a click on things that look clickable to it: a listener on the
+  // window alone doesn't count, so every player name also gets its own (empty) tap handler
+  const noop = () => {};
+  const mark = (n) => {
+    if (n.nodeType !== 1) return;
+    if (n.matches("[data-pid]")) n.onclick = noop;
+    n.querySelectorAll("[data-pid]").forEach((x) => { if (!x.onclick) x.onclick = noop; });
+  };
+  mark(document.body);
+  new MutationObserver((list) => { for (const m of list) m.addedNodes.forEach(mark); }).observe(document.body, { childList: true, subtree: true });
+
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && shown) { e.stopImmediatePropagation(); close(); }
   }, true);
