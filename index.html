@@ -182,10 +182,10 @@ body.m-cards .layout, body.m-matrix .layout { max-width: 1300px; grid-template-c
 body.m-cards #list { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; align-items: start; }
 body.m-cards .day { grid-column: 1 / -1; margin-bottom: 0; }
 body.m-cards .game { margin-bottom: 0; }
-body.m-cards aside.detail, body.m-matrix aside.detail { position: fixed; inset: 0; z-index: 20; border-radius: 0; border: 0; overflow: auto; background: var(--bg); max-height: none; top: 0;
+body.m-cards aside.detail, body.m-matrix aside.detail, body.m-standings aside.detail { position: fixed; inset: 0; z-index: 20; border-radius: 0; border: 0; overflow: auto; background: var(--bg); max-height: none; top: 0;
   padding: calc(env(safe-area-inset-top) + 14px) max(16px, calc((100vw - 640px) / 2)) 40px; transform: translateY(100%); transition: transform .25s ease; visibility: hidden; }
-body.m-cards aside.detail.open, body.m-matrix aside.detail.open { transform: none; visibility: visible; }
-body.m-cards .back, body.m-matrix .back { display: inline-block; }
+body.m-cards aside.detail.open, body.m-matrix aside.detail.open, body.m-standings aside.detail.open { transform: none; visibility: visible; }
+body.m-cards .back, body.m-matrix .back, body.m-standings .back { display: inline-block; }
 
 .mx-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 22px; background: var(--card); backdrop-filter: blur(18px); box-shadow: 0 10px 28px #0000001f; }
 table.mx { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 14px; }
@@ -217,7 +217,6 @@ table.mx { border-collapse: separate; border-spacing: 0; width: 100%; font-size:
 
 /* standings */
 body.m-standings .layout { max-width: 1300px; grid-template-columns: 1fr; }
-body.m-standings aside.detail { display: none; }
 body.m-standings .nav { visibility: hidden; }
 .stab { display: flex; gap: 6px; margin: 0 0 14px; }
 .stab button { border: 1px solid var(--line); background: var(--chip); color: var(--ink); border-radius: 99px; padding: 7px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
@@ -259,6 +258,7 @@ details.elim { border-top: 1px solid var(--line); }
 .bx-r { margin-bottom: 14px; }
 .bx-r > h3 { margin: 0 6px 6px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .bx { background: var(--card); border: 1px solid var(--line); border-radius: 16px; margin-bottom: 8px; padding: 6px 0; backdrop-filter: blur(18px); box-shadow: 0 6px 18px #00000014; }
+.bx[data-id] { cursor: pointer; } .bx[data-id]:hover { border-color: var(--muted); }
 .bx-n { font-size: 11px; color: var(--muted); padding: 2px 14px; }
 .bx-t { display: flex; align-items: center; gap: 9px; padding: 6px 14px; font-weight: 800; font-size: 14px; }
 .bx-t b { width: 16px; font-size: 12px; color: var(--muted); text-align: center; }
@@ -667,11 +667,15 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
     const live = state.bracket && state.bracket.some((r) => r.some((g) => g.state === "in"));
     if (state.bracket && Date.now() - state.bracketAt < (live ? 30000 : 5 * 60 * 1000)) return;
     state.bracketBusy = true;
-    try { state.bracket = await Promise.all(PO_WEEKS.map((w) => fetchWeek(3, w))); }
+    try {
+      state.bracket = await Promise.all(PO_WEEKS.map((w) => fetchWeek(3, w)));
+      const open = state.bracket.flat().find((g) => g.id === state.selected);
+      if (open && open.state === "in") delete state.summaries[open.id];
+    }
     catch (_) { if (!state.bracket) state.bracket = [[], [], [], []]; }
     state.bracketAt = Date.now();
     state.bracketBusy = false;
-    if (state.mode === "standings" && (state.stView || defaultView()) === "bracket") renderStandings();
+    if (state.mode === "standings" && (state.stView || defaultView()) === "bracket") { renderStandings(); renderDetail(); }
   }
   const defaultView = () => (state.current && state.current.seasontype === 3 ? "bracket" : "seed");
 
@@ -699,7 +703,8 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
   function bxGame(g, seeds, note) {
     if (!g) return `<div class="bx">${note ? `<div class="bx-n">${esc(note)}</div>` : ""}${bxTeam(null)}${bxTeam(null)}</div>`;
     const s = (t) => (seeds[t.id] || {}).seed || "";
-    return `<div class="bx">${note ? `<div class="bx-n">${esc(note)}</div>` : ""}${bxTeam(g.away, s(g.away), g, "away")}${bxTeam(g.home, s(g.home), g, "home")}${bxFoot(g)}</div>`;
+    const tap = !g.projected && g.id ? ` data-id="${esc(g.id)}" role="button" tabindex="0"` : "";
+    return `<div class="bx"${tap}>${note ? `<div class="bx-n">${esc(note)}</div>` : ""}${bxTeam(g.away, s(g.away), g, "away")}${bxTeam(g.home, s(g.home), g, "home")}${bxFoot(g)}</div>`;
   }
   const fakeGame = (away, home) => ({ state: "pre", away: { ...away, score: null }, home: { ...home, score: null }, projected: true });
   function renderBracket() {
@@ -768,11 +773,11 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
   }
   $("list").addEventListener("click", (e) => {
     const b = e.target.closest("[data-sv]"); if (!b) return;
-    state.stView = b.dataset.sv; renderStandings();
+    state.stView = b.dataset.sv; state.selected = null; renderStandings(); renderDetail();
   });
 
   function renderList() {
-    if (state.mode === "standings") { renderStandings(); return; }
+    if (state.mode === "standings") { renderStandings(); renderDetail(); return; }
     $("weekLabel").textContent = weekLabel();
     const el = $("list");
     if (!state.games.length) { el.innerHTML = `<div class="note">No games found for this week.</div>`; return; }
@@ -936,7 +941,9 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
 
   function renderDetail() {
     const el = $("detail");
-    const g = state.games.find((x) => x.id === state.selected);
+    const g = state.mode === "standings"
+      ? (state.bracket || []).flat().find((x) => x.id === state.selected)
+      : state.games.find((x) => x.id === state.selected);
     if (!g) { el.classList.remove("open"); el.innerHTML = `<div class="empty"><b>Pick a game</b>Tap any game to see the quarter scores, team stats, player leaders, and scoring.</div>`; return; }
     const sum = state.summaries[g.id];
     const gi = (sum && sum.gameInfo) || {};
@@ -953,7 +960,7 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
     const note = g.state === "pre" ? ""
       : sum === null ? `<div class="sub">Loading team stats and players\u2026</div>`
       : sum === false && !leaders ? `<div class="sub">Team stats and players aren't available for this game yet.</div>` : "";
-    el.innerHTML = `<button class="back" id="back">\u2039 All games</button>
+    el.innerHTML = `<button class="back" id="back">\u2039 ${state.mode === "standings" ? "Bracket" : "All games"}</button>
       <div class="hero"><div class="bar">${statusPill(g)}${g.situ && g.situ.rz && g.state === "in" ? `<span class="pill rz">RED ZONE</span>` : ""}<span class="net">${esc(g.network)}</span></div>
         <div class="matchup" style="--a:${g.away.color};--h:${g.home.color}">${side(g.away, g, "away")}<span class="vs">${g.state === "pre" ? "@" : "VS"}</span>${side(g.home, g, "home")}</div></div>
       ${g.note ? `<div class="sub" style="text-align:center;margin-top:8px">${esc(g.note)}</div>` : ""}
@@ -971,6 +978,7 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
   const MODES = ["split", "cards", "matrix", "standings"];
   function setMode(m, save) {
     if (!MODES.includes(m)) m = "split";
+    if (state.mode !== m && (state.mode === "standings" || m === "standings")) state.selected = null;
     state.mode = m;
     document.body.classList.remove("m-split", "m-cards", "m-matrix", "m-standings");
     document.body.classList.add("m-" + m);
@@ -989,6 +997,13 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
     const b = e.target.closest(".game, [data-id]"); if (!b) return;
     state.selected = b.dataset.id;
     renderList();
+  });
+
+  $("list").addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches(".bx[data-id]")) { e.preventDefault(); e.target.click(); }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && state.selected) { state.selected = null; renderList(); }
   });
 
   function step(delta) {
