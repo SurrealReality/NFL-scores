@@ -162,10 +162,10 @@
       fresh.style.setProperty("--tc", tc);
       fresh.querySelector(".pp-hero").style.setProperty("--tc", tc);
       if (!d.ov && !d.log) fresh.querySelector(".pp-in").insertAdjacentHTML("beforeend", `<div class="pp-note">Season stats and the game log aren't available right now.</div>`);
-    } catch (_) {
+    } catch (err) {
       if (my !== token) return;
       const fresh = freshSheet(true);
-      paint(fresh, `<div class="pp-note">Couldn't load this player right now. Check your connection and try again.</div><button class="pp-back pp-retry" type="button">Try again</button>`, hint);
+      paint(fresh, `<div class="pp-note">Couldn't load this player right now. Check your connection and try again.<br><small>(${esc(err && err.name === "AbortError" ? "timed out" : (err && err.message) || "unknown error")})</small></div><button class="pp-back pp-retry" type="button">Try again</button>`, hint);
       fresh.querySelector(".pp-retry").onclick = () => open(id, hint);
     }
   }
