@@ -251,6 +251,24 @@ table.stbl { width: 100%; border-collapse: collapse; font-size: 14px; font-varia
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 6px 14px 12px; font-size: 11.5px; color: var(--muted); }
 .conf > .legend { padding: 0 6px 6px; }
 details.elim { border-top: 1px solid var(--line); }
+.stbl td.tn { flex-wrap: wrap; row-gap: 2px; }
+.stbl .lft { flex-basis: 100%; padding-left: 58px; font-size: 11px; font-weight: 600; color: var(--muted); white-space: normal; }
+.stab { flex-wrap: wrap; }
+.conf h2 .proj { font-size: 10px; letter-spacing: .06em; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; margin-left: 6px; vertical-align: 1px; }
+.conf.sb { grid-column: 1 / -1; max-width: 420px; width: 100%; justify-self: center; }
+.bx-r { margin-bottom: 14px; }
+.bx-r > h3 { margin: 0 6px 6px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.bx { background: var(--card); border: 1px solid var(--line); border-radius: 16px; margin-bottom: 8px; padding: 6px 0; backdrop-filter: blur(18px); box-shadow: 0 6px 18px #00000014; }
+.bx-n { font-size: 11px; color: var(--muted); padding: 2px 14px; }
+.bx-t { display: flex; align-items: center; gap: 9px; padding: 6px 14px; font-weight: 800; font-size: 14px; }
+.bx-t b { width: 16px; font-size: 12px; color: var(--muted); text-align: center; }
+.bx-t img { width: 22px; height: 22px; object-fit: contain; }
+.bx-t span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bx-t em { font-style: normal; font-variant-numeric: tabular-nums; font-size: 16px; }
+.bx-t.lo { color: var(--muted); } .bx-t.lo img { opacity: .5; }
+.bx-t.tbd span { color: var(--muted); font-weight: 600; }
+.bx-f { font-size: 11.5px; color: var(--muted); padding: 2px 14px 4px; font-weight: 600; }
+.bx-f.live { color: var(--live); }
 details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; font-weight: 800; color: var(--muted); }
 .mus { background: var(--card); border: 1px solid var(--line); border-radius: 20px; margin-bottom: 14px; padding: 10px 14px; backdrop-filter: blur(18px); }
 .mus-h { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
@@ -559,7 +577,12 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
     if (state.mode === "standings") renderStandings();
   }
   // check every minute while the standings are on screen; loadStandings only fetches when the data is 10+ minutes old
-  setInterval(() => { if (state.mode === "standings" && !document.hidden && state.standings) loadStandings(); }, 60000);
+  setInterval(() => {
+    if (state.mode !== "standings" || document.hidden || !state.standings) return;
+    loadStandings();
+    const v = state.stView || defaultView();
+    if (v === "bracket") loadBracket(); else if (v === "seed") loadLeft();
+  }, 30000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && state.mode === "standings" && state.standings) loadStandings(); });
 
   const sortTeams = (a, b) => (a.seed && b.seed ? a.seed - b.seed : a.seed ? -1 : b.seed ? 1 : 0) || b.pctv - a.pctv || b.diffv - a.diffv;
@@ -567,7 +590,7 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
   const badge = (t) => (t.clinch ? `<em class="cb${t.out ? " cbo" : ""}" title="${esc(t.clinchText)}">${esc(t.clinch)}</em>` : "");
   function stRow(t, opts = {}) {
     const seedNo = opts.seedNo;
-    return `<tr class="${opts.cut ? "cut" : ""} ${t.out || opts.dim ? "out" : ""}"><td class="tn">${seedNo ? `<span class="sd">${seedNo}</span>` : ""}${t.logo ? `<img src="${esc(t.logo)}" alt="">` : ""}<span>${esc(t.name)}</span>${badge(t)}${opts.bye ? `<span class="bye">BYE</span>` : ""}</td>
+    return `<tr class="${opts.cut ? "cut" : ""} ${t.out || opts.dim ? "out" : ""}"><td class="tn">${seedNo ? `<span class="sd">${seedNo}</span>` : ""}${t.logo ? `<img src="${esc(t.logo)}" alt="">` : ""}<span>${esc(t.name)}</span>${badge(t)}${opts.bye ? `<span class="bye">BYE</span>` : ""}${opts.left && opts.left.length ? `<span class="lft">Left: ${esc(opts.left.join(", "))}</span>` : ""}</td>
       <td>${esc(t.rec)}</td><td class="hide-s">${esc(t.pct)}</td><td class="hide-s">${esc(t.pf)}</td><td class="hide-s">${esc(t.pa)}</td><td class="${diffCls(t.diff)}">${esc(t.diff)}</td><td>${esc(t.strk)}</td></tr>`;
   }
   const stHead = `<tr><th>Team</th><th>W-L</th><th class="hide-s">PCT</th><th class="hide-s">PF</th><th class="hide-s">PA</th><th>DIFF</th><th>STRK</th></tr>`;
@@ -599,15 +622,124 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
     const no = (t, i) => (seeded && t.seed ? t.seed : i + 1);
     const leaders = ranked.slice(0, 4), wild = ranked.slice(4, 7);
     const hunt = ranked.slice(7).filter((t) => !t.out), gone = ranked.slice(7).filter((t) => t.out);
+    const L = (t) => (state.left && !t.out ? state.left[t.id] : null);
     const grp = (title, rows, cls = "") => rows.length ? `<tr class="gh${cls}"><td colspan="7">${title}</td></tr>` + rows.join("") : "";
     let rows = "";
-    rows += grp("Division leaders", leaders.map((t, i) => stRow(t, { seedNo: no(t, i), bye: i === 0 })));
-    rows += grp("Wild cards", wild.map((t, i) => stRow(t, { seedNo: no(t, i + 4) })));
-    rows += grp("In the hunt", hunt.map((t, i) => stRow(t, { seedNo: no(t, i + 7), cut: i === 0 })), hunt.length ? " cut" : "");
+    rows += grp("Division leaders", leaders.map((t, i) => stRow(t, { seedNo: no(t, i), bye: i === 0, left: L(t) })));
+    rows += grp("Wild cards", wild.map((t, i) => stRow(t, { seedNo: no(t, i + 4), left: L(t) })));
+    rows += grp("In the hunt", hunt.map((t, i) => stRow(t, { seedNo: no(t, i + 7), cut: i === 0, left: L(t) })), hunt.length ? " cut" : "");
     let table = `<table class="stbl">${stHead}${rows}</table>`;
     const elim = gone.length ? `<details class="elim"><summary>Eliminated (${gone.length})</summary><table class="stbl">${gone.map((t) => stRow(t)).join("")}</table></details>` : "";
     return `<section class="conf"><h2>${esc(c.full || c.name)}</h2>${matchups(ranked)}<div class="div">${table}${elim}<div class="cutnote">Top 7 make the playoffs. The dashed line is the cut.</div>${legend(ranked)}</div></section>`;
   }
+  // ---------- remaining games & playoff bracket ----------
+  async function fetchWeek(seasontype, week) {
+    if (DEMO) return [];
+    const res = await fetch(BASE + "?seasontype=" + seasontype + "&week=" + week + (state.year ? "&dates=" + state.year : "") + "&_cb=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    return (data.events || []).map(parseGame).filter(Boolean).sort((a, b) => a.date - b.date);
+  }
+  // remaining regular season opponents for each team, e.g. { "2": ["@NYJ", "MIA"] }
+  async function loadLeft() {
+    const cur = state.current;
+    if (state.leftBusy || !cur || cur.seasontype !== 2) return;
+    if (state.left && Date.now() - state.leftAt < STANDINGS_MAX_AGE) return;
+    state.leftBusy = true;
+    try {
+      const weeks = []; for (let w = cur.week; w <= 18; w++) weeks.push(w);
+      const lists = await Promise.all(weeks.slice(0, 3).map((w) => fetchWeek(2, w)));
+      const left = {};
+      for (const g of lists.flat()) {
+        if (g.state === "post") continue;
+        (left[g.away.id] ||= []).push("@" + g.home.abbr);
+        (left[g.home.id] ||= []).push(g.away.abbr);
+      }
+      state.left = left;
+    } catch (_) { /* keep what we had */ }
+    state.leftAt = Date.now();
+    state.leftBusy = false;
+    if (state.mode === "standings" && (state.stView || defaultView()) === "seed") renderStandings();
+  }
+  const PO_WEEKS = [1, 2, 3, 5]; // 4 is the Pro Bowl
+  async function loadBracket() {
+    if (state.bracketBusy) return;
+    const live = state.bracket && state.bracket.some((r) => r.some((g) => g.state === "in"));
+    if (state.bracket && Date.now() - state.bracketAt < (live ? 30000 : 5 * 60 * 1000)) return;
+    state.bracketBusy = true;
+    try { state.bracket = await Promise.all(PO_WEEKS.map((w) => fetchWeek(3, w))); }
+    catch (_) { if (!state.bracket) state.bracket = [[], [], [], []]; }
+    state.bracketAt = Date.now();
+    state.bracketBusy = false;
+    if (state.mode === "standings" && (state.stView || defaultView()) === "bracket") renderStandings();
+  }
+  const defaultView = () => (state.current && state.current.seasontype === 3 ? "bracket" : "seed");
+
+  function seedMap() {
+    const m = {};
+    for (const c of state.standings || []) {
+      const { ranked, seeded } = rankConf(c);
+      ranked.forEach((t, i) => { m[t.id] = { seed: seeded && t.seed ? t.seed : i + 1, team: t, conf: c.name }; });
+    }
+    return m;
+  }
+  function bxTeam(t, seed, g, side) {
+    if (!t) return `<div class="bx-t tbd"><b></b><span>TBD</span></div>`;
+    const score = g && g.state !== "pre" && g[side].score != null ? g[side].score : "";
+    const lost = g && g.state === "post" && !g[side].winner;
+    return `<div class="bx-t${lost ? " lo" : ""}${g && g.state === "post" && g[side].winner ? " wn" : ""}"><b>${seed || ""}</b>${t.logo ? `<img src="${esc(t.logo)}" alt="">` : ""}<span>${esc(t.name || t.abbr)}</span><em>${esc(score)}</em></div>`;
+  }
+  function bxFoot(g) {
+    if (!g || g.projected) return "";
+    if (g.state === "in") return `<div class="bx-f live">${esc(g.detail)}</div>`;
+    if (g.state === "post") return `<div class="bx-f">${esc(g.detail || "Final")}</div>`;
+    return `<div class="bx-f">${esc(timeFmt.format(g.date))}${g.network ? " \u00B7 " + esc(g.network) : ""}</div>`;
+  }
+  // a game card: higher seed (home) on the bottom, like a TV bracket
+  function bxGame(g, seeds, note) {
+    if (!g) return `<div class="bx">${note ? `<div class="bx-n">${esc(note)}</div>` : ""}${bxTeam(null)}${bxTeam(null)}</div>`;
+    const s = (t) => (seeds[t.id] || {}).seed || "";
+    return `<div class="bx">${note ? `<div class="bx-n">${esc(note)}</div>` : ""}${bxTeam(g.away, s(g.away), g, "away")}${bxTeam(g.home, s(g.home), g, "home")}${bxFoot(g)}</div>`;
+  }
+  const fakeGame = (away, home) => ({ state: "pre", away: { ...away, score: null }, home: { ...home, score: null }, projected: true });
+  function renderBracket() {
+    if (!state.bracket) { loadBracket(); return `<div class="note">Loading the bracket\u2026</div>`; }
+    loadBracket(); // refreshes only when stale
+    const seeds = seedMap();
+    const [wc, dv, cc, sb] = state.bracket;
+    const inConf = (g, conf) => g && (seeds[g.away.id] || {}).conf === conf && (seeds[g.home.id] || {}).conf === conf;
+    const started = wc.some((g) => seeds[g.away.id] && seeds[g.home.id]);
+    let html = "";
+    for (const c of state.standings) {
+      const { ranked } = rankConf(c);
+      const bySeed = (n) => ranked[n - 1];
+      const games = (list) => list.filter((g) => inConf(g, c.name));
+      let wcCards;
+      const wcReal = games(wc);
+      if (wcReal.length) wcCards = wcReal.sort((a, b) => (seeds[a.home.id].seed - seeds[b.home.id].seed)).map((g) => bxGame(g, seeds));
+      else if (ranked.length >= 7) wcCards = [[7, 2], [6, 3], [5, 4]].map(([a, h]) => bxGame(fakeGame(bySeed(a), bySeed(h)), seeds));
+      else wcCards = [bxGame(null, seeds), bxGame(null, seeds), bxGame(null, seeds)];
+      const bye = ranked[0] ? `<div class="bx bye1">${bxTeam(ranked[0], 1, null)}<div class="bx-f">First-round bye</div></div>` : "";
+      // divisional: real games once ESPN lists them; otherwise work them out when all three wild card games are final (the NFL re-seeds)
+      let dvReal = games(dv), dvCards;
+      if (dvReal.length) dvCards = dvReal.map((g) => bxGame(g, seeds));
+      else if (wcReal.length === 3 && wcReal.every((g) => g.state === "post") && ranked[0]) {
+        const winners = wcReal.map((g) => (g.home.winner ? g.home : g.away)).map((t) => seeds[t.id]).sort((a, b) => a.seed - b.seed);
+        const top = seeds[ranked[0].id];
+        dvCards = [bxGame(fakeGame(winners[2].team, top.team), seeds), bxGame(fakeGame(winners[1].team, winners[0].team), seeds)];
+      } else dvCards = [bxGame(ranked[0] ? fakeGame({ name: "Lowest seed left", abbr: "TBD", id: "" }, ranked[0]) : null, seeds), bxGame(null, seeds)];
+      const ccCard = games(cc)[0] ? bxGame(games(cc)[0], seeds) : bxGame(null, seeds);
+      html += `<section class="conf"><h2>${esc(c.full || c.name)}${started ? "" : ` <span class="proj">Projected</span>`}</h2>
+        <div class="bx-r"><h3>Wild Card</h3>${bye}${wcCards.join("")}</div>
+        <div class="bx-r"><h3>Divisional</h3>${dvCards.join("")}</div>
+        <div class="bx-r"><h3>${esc(c.name)} Championship</h3>${ccCard}</div></section>`;
+    }
+    const sbGame = sb.find((g) => seeds[g.away.id] && seeds[g.home.id]);
+    html += `<section class="conf sb"><h2>Super Bowl</h2><div class="bx-r">${bxGame(sbGame || null, seeds)}</div></section>`;
+    const note = started ? "" : `<div class="cutnote">Projected from today's seeds. Real games fill in once the playoffs start.</div>`;
+    return `<div class="confs">${html}</div>${note}`;
+  }
+
   function renderStandings() {
     const el = $("list");
     $("weekLabel").textContent = "Standings" + (state.year ? " \u00B7 " + state.year : "");
@@ -619,8 +751,10 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
       return;
     }
     if (Date.now() - state.standingsAt >= STANDINGS_MAX_AGE) loadStandings();
-    const view = state.stView || "seed";
-    const tabs = `<div class="stab"><button data-sv="seed" class="${view === "seed" ? "on" : ""}">Playoff picture</button><button data-sv="div" class="${view === "div" ? "on" : ""}">Divisions</button></div>`;
+    const view = state.stView || defaultView();
+    const tabs = `<div class="stab"><button data-sv="seed" class="${view === "seed" ? "on" : ""}">Playoff picture</button><button data-sv="bracket" class="${view === "bracket" ? "on" : ""}">Bracket</button><button data-sv="div" class="${view === "div" ? "on" : ""}">Divisions</button></div>`;
+    if (view === "bracket") { el.innerHTML = tabs + renderBracket(); return; }
+    if (view === "seed") loadLeft();
     let body = "";
     for (const c of state.standings) {
       if (view === "div") {
