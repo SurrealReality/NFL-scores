@@ -353,11 +353,27 @@ body.m-cards .favnone { grid-column: 1 / -1; }
 .stbl td.pts { font-weight: 900; }
 .bx-t b { width: 28px; font-size: 11px; }
 @media (max-width: 520px) { .stbl td.tn .sd { width: 24px; } .stbl .lft { padding-left: 54px; } }
+
+/* top row: app title, NFL | NHL switch and the arrows; sized to fit a portrait iPhone */
+header.top h1 { min-width: 0; }
+header.top h1 small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header.top .sports a { padding: 7px 12px; }
+.nav .now .s { display: none; }
+@media (max-width: 430px) {
+  header.top { gap: 8px; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+  header.top h1 { font-size: 18px; }
+  header.top .sports a { padding: 7px 10px; }
+  .nav { gap: 4px; }
+  .nav button { width: 34px; height: 34px; font-size: 17px; }
+  .nav button.now { padding: 0 11px; }
+  .nav .now .l { display: none; } .nav .now .s { display: inline; }
+}
 </style>
 </head>
 <body>
 <header class="top">
-  <h1>NHL Scores <small id="weekLabel">&nbsp;</small></h1>
+  <h1>Scores <small id="weekLabel">&nbsp;</small></h1>
+  <nav class="sports" aria-label="Sport"><a href="../">NFL</a><a aria-current="page">NHL</a></nav>
   <div class="nav">
     <button id="prev" aria-label="Previous game day">&#8249;</button>
     <button id="now" class="now" aria-label="Today's games">Today</button>
@@ -366,7 +382,6 @@ body.m-cards .favnone { grid-column: 1 / -1; }
 </header>
 
 <div class="modes" id="modes">
-  <span class="sports" aria-label="Sport"><a href="../">NFL</a><a aria-current="page">NHL</a></span>
   <button data-mode="split">Split</button>
   <button data-mode="cards"><span class="l">Multi-column cards</span><span class="s">Cards</span></button>
   <button data-mode="matrix"><span class="l">Stat matrix</span><span class="s">Matrix</span></button>
@@ -495,12 +510,13 @@ body.m-cards .favnone { grid-column: 1 / -1; }
   const timeFmt = new Intl.DateTimeFormat([], { weekday: "short", hour: "numeric", minute: "2-digit" });
   const dayFmt = new Intl.DateTimeFormat([], { weekday: "long", month: "short", day: "numeric" });
   const labelFmt = new Intl.DateTimeFormat([], { weekday: "short", month: "short", day: "numeric" });
+  const todayFmt = new Intl.DateTimeFormat([], { month: "short", day: "numeric" });
   const seasonName = () => (state.year ? `${state.year - 1}\u2013${String(state.year).slice(2)}` : "");
 
   function weekLabel() {
     const v = state.viewing; if (!v) return "\u00A0";
     const today = state.current && state.current.day === v.day;
-    return (today ? "Today \u00B7 " : "") + labelFmt.format(fromYmd(v.day)) + (state.season === 3 ? " \u00B7 Playoffs" : "");
+    return (today ? "Today, " + todayFmt.format(fromYmd(v.day)) : labelFmt.format(fromYmd(v.day))) + (state.season === 3 ? " \u00B7 Playoffs" : "");
   }
 
   function statusPill(g) {
@@ -934,7 +950,7 @@ body.m-cards .favnone { grid-column: 1 / -1; }
 
   function renderStandings() {
     const el = $("list");
-    $("weekLabel").textContent = "Standings" + (seasonName() ? " \u00B7 " + seasonName() : "");
+    $("weekLabel").textContent = "Standings";
     $("prev").disabled = true;
     if (state.standings == null) { el.innerHTML = `<div class="note">Loading standings\u2026</div>`; loadStandings(); return; }
     if (state.standings === false) {

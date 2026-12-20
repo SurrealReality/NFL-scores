@@ -347,20 +347,35 @@ body.m-cards .favnone { grid-column: 1 / -1; }
 .sports { flex: none; display: inline-flex; padding: 2px; gap: 2px; border-radius: 99px; border: 1px solid var(--line); background: var(--chip); }
 .sports a { padding: 6px 12px; border-radius: 99px; font-size: 13px; font-weight: 800; color: var(--muted); text-decoration: none; }
 .sports a[aria-current] { background: var(--ink); color: var(--bg); }
+
+/* top row: app title, NFL | NHL switch and the arrows; sized to fit a portrait iPhone */
+header.top h1 { min-width: 0; }
+header.top h1 small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header.top .sports a { padding: 7px 12px; }
+.nav .now .s { display: none; }
+@media (max-width: 430px) {
+  header.top { gap: 8px; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+  header.top h1 { font-size: 18px; }
+  header.top .sports a { padding: 7px 10px; }
+  .nav { gap: 4px; }
+  .nav button { width: 34px; height: 34px; font-size: 17px; }
+  .nav button.now { padding: 0 11px; }
+  .nav .now .l { display: none; } .nav .now .s { display: inline; }
+}
 </style>
 </head>
 <body>
 <header class="top">
-  <h1>NFL Scores <small id="weekLabel">&nbsp;</small></h1>
+  <h1>Scores <small id="weekLabel">&nbsp;</small></h1>
+  <nav class="sports" aria-label="Sport"><a aria-current="page">NFL</a><a href="nhl/">NHL</a></nav>
   <div class="nav">
     <button id="prev" aria-label="Previous week">&#8249;</button>
-    <button id="now" class="now" aria-label="This week">This week</button>
+    <button id="now" class="now" aria-label="This week"><span class="l">This week</span><span class="s">Now</span></button>
     <button id="next" aria-label="Next week">&#8250;</button>
   </div>
 </header>
 
 <div class="modes" id="modes">
-  <span class="sports" aria-label="Sport"><a aria-current="page">NFL</a><a href="nhl/">NHL</a></span>
   <button data-mode="split">Split</button>
   <button data-mode="cards"><span class="l">Multi-column cards</span><span class="s">Cards</span></button>
   <button data-mode="matrix"><span class="l">Stat matrix</span><span class="s">Matrix</span></button>
@@ -852,7 +867,7 @@ body.m-cards .favnone { grid-column: 1 / -1; }
 
   function renderStandings() {
     const el = $("list");
-    $("weekLabel").textContent = "Standings" + (state.year ? " \u00B7 " + state.year : "");
+    $("weekLabel").textContent = "Standings";
     $("prev").disabled = true;
     if (state.standings == null) { el.innerHTML = `<div class="note">Loading standings\u2026</div>`; loadStandings(); return; }
     if (state.standings === false) {
