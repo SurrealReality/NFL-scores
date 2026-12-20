@@ -165,6 +165,9 @@ aside.detail .sub { color: var(--muted); font-size: 13px; }
   border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 25%, transparent); font: 800 11px ui-rounded, system-ui, sans-serif; }
 .av img { width: 100%; height: 100%; object-fit: cover; } .av b { font-weight: 800; }
 .pc.none { visibility: hidden; }
+.prow.sm { padding: 6px 10px; margin-top: 4px; } .prow.sm .av { width: 28px; height: 28px; font-size: 10px; }
+.prow.sm .pc strong { font-size: 12.5px; } .prow.sm .pc small { font-size: 11px; }
+.more { display: block; margin: 6px auto 0; border: 0; background: none; color: var(--accent); font: 700 12px system-ui, sans-serif; padding: 6px 10px; cursor: pointer; }
 /* scoring timeline */
 .tl { position: relative; margin-top: 6px; padding-left: 4px; }
 .ti { position: relative; padding: 2px 0 14px 22px; border-left: 2px solid var(--line); margin-left: 6px; }
@@ -373,7 +376,7 @@ body.m-cards .favnone { grid-column: 1 / -1; }
   const params = new URLSearchParams(location.search);
   const DEMO = params.has("demo");
 
-  const state = { summaries: {}, games: [], selected: null, season: null, week: null, viewing: null, timer: null };
+  const state = { summaries: {}, games: [], selected: null, open: {}, season: null, week: null, viewing: null, timer: null };
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   // favorite team, saved on this device
@@ -533,6 +536,7 @@ body.m-cards .favnone { grid-column: 1 / -1; }
         const at = (a, l) => { const i = labels.indexOf(l); return i >= 0 && a.stats ? a.stats[i] : null; };
         const list = (cat.athletes || []).map((a) => ({
           name: (a.athlete && (a.athlete.shortName || a.athlete.displayName)) || "",
+          img: (a.athlete && a.athlete.headshot && a.athlete.headshot.href) || "",
           y: num(at(a, def.sort)),
           line: [...def.show.map((l) => { const v = at(a, l); return v == null || v === "" ? null : (l === "C/ATT" ? v : v + (def.tags && def.tags[l] ? def.tags[l] : " " + l)); }),
             ...(def.opt || []).map((l) => { const v = at(a, l); return v == null || num(v) === 0 ? null : v + (def.tags[l] || " " + l); })].filter(Boolean).join(", "),
@@ -988,7 +992,34 @@ body.m-cards .favnone { grid-column: 1 / -1; }
     const av = p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy">` : `<b>${esc(ini)}</b>`;
     return `<div class="pc ${side}"><span class="av" style="--c:${color}">${av}</span><div class="pt"><strong>${esc(p.name)}</strong><small>${esc(p.line)}</small></div></div>`;
   }
+  // how many of each team's players show before "Show all"
+  const PANEL_SHOW = { Passing: 2, Rushing: 3, Receiving: 4, Defense: 4, Interceptions: 2, Kicking: 1, Punting: 1 };
   function leadersBlock(g, sum) {
+    const box = (sum && sum.boxscore && sum.boxscore.players) || [];
+    if (!box.length) return leadersOnly(g, sum);
+    const all = topPlayers(g, sum, 99);
+    const heads = {};    // ESPN leader headshots, used where the box score has none
+    for (const r of leaderPairs(g, sum)) for (const p of [r.away, r.home]) if (p && p.img) heads[p.name] = p.img;
+    const body = MX_PLAYERS.map((def) => {
+      const r = all[def.label]; if (!r) return "";
+      const total = Math.max(r.away.length, r.home.length); if (!total) return "";
+      const k = g.id + ":" + def.label, open = !!state.open[k];
+      const lim = open ? total : Math.min(total, PANEL_SHOW[def.label] || 3);
+      let rows = "";
+      for (let i = 0; i < lim; i++) {
+        const a = r.away[i], h = r.home[i];
+        if (a && !a.img && heads[a.name]) a.img = heads[a.name];
+        if (h && !h.img && heads[h.name]) h.img = heads[h.name];
+        const ya = a ? a.y || 0 : -1, yh = h ? h.y || 0 : -1;
+        rows += `<div class="prow${i ? " sm" : ""} ${ya > yh ? "la" : yh > ya ? "lh" : ""}">${playerCell(a, g.away.color, g, "a")}<span class="dv"></span>${playerCell(h, g.home.color, g, "h")}</div>`;
+      }
+      const btn = total > (PANEL_SHOW[def.label] || 3) ? `<button class="more" data-k="${esc(k)}">${open ? "Show fewer" : "Show all " + (r.away.length + r.home.length)}</button>` : "";
+      return `<div class="pgroup"><div class="cat">${ico(catIcon(def.label))}<span>${esc(def.label)}</span><em>${esc(g.away.abbr)} vs ${esc(g.home.abbr)}</em></div>${rows}${btn}</div>`;
+    }).join("");
+    return body ? `${sh("users", "Player stats")}${body}` : leadersOnly(g, sum);
+  }
+  // before the box score arrives: one leader per category from ESPN's leaders
+  function leadersOnly(g, sum) {
     const pairs = leaderPairs(g, sum);
     if (!pairs.length) return "";
     const key = (p) => { if (!p) return 0; const m = String(p.line).match(/(\d+)\s*YDS/i) || String(p.line).match(/\d+/); return m ? parseFloat(m[1] || m[0]) : 0; };
@@ -1068,6 +1099,7 @@ body.m-cards .favnone { grid-column: 1 / -1; }
       ${sh("pin", "Game info")}<div class="chips">${chips.map(([i, t]) => `<span class="chip">${ico(i)}${esc(t)}</span>`).join("")}</div>`;
     el.classList.add("open");
     $("back").onclick = () => { state.selected = null; renderList(); };
+    el.querySelectorAll(".more").forEach((b) => { b.onclick = () => { const k = b.dataset.k; state.open[k] = !state.open[k]; renderDetail(); }; });
     loadSummary(g);
   }
 
