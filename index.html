@@ -7,7 +7,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="NFL Scores">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0b1020">
+<meta name="theme-color" content="#f2f4f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="favicon.png">
 <title>NFL Scores</title>
 <style>
 :root {
@@ -18,13 +22,15 @@
   :root { --bg: #0b1020; --card: #151b2ecc; --ink: #f2f4fa; --muted: #98a2b8; --line: #ffffff17; --accent: #6ea0ff; --chip: #ffffff14; }
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body { margin: 0; background: var(--bg); color: var(--ink);
   font: 16px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
-body { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); background-image: radial-gradient(900px 520px at 12% -8%, #387af92b, transparent 62%), radial-gradient(760px 520px at 100% 0, #8b5cf622, transparent 58%); background-attachment: fixed; }
+body { padding: 0 0 env(safe-area-inset-bottom); background-image: radial-gradient(900px 520px at 12% -8%, #387af92b, transparent 62%), radial-gradient(760px 520px at 100% 0, #8b5cf622, transparent 58%); background-attachment: fixed; }
 button { font: inherit; color: inherit; }
 
 header.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px;
-  padding: 12px 16px; background: color-mix(in srgb, var(--bg) 82%, transparent);
+  padding: calc(12px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
 header.top h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.02em; flex: 1; }
 header.top h1 small { display: block; font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
@@ -80,7 +86,7 @@ header.top h1 small { display: block; font-size: 12px; font-weight: 600; color: 
   .matchup { padding: 9px 8px; gap: 4px; }
 }
 
-aside.detail { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 18px; backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5); box-shadow: 0 10px 28px #0000001f, inset 0 1px 0 #ffffff1a; }
+aside.detail { overscroll-behavior: contain; background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 18px; backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5); box-shadow: 0 10px 28px #0000001f, inset 0 1px 0 #ffffff1a; }
 @media (min-width: 900px) { aside.detail { position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow: auto; } }
 @media (max-width: 899px) {
   aside.detail { position: fixed; inset: 0; z-index: 20; border-radius: 0; border: 0; overflow: auto; background: var(--bg);
@@ -175,12 +181,15 @@ aside.detail .sub { color: var(--muted); font-size: 13px; }
 
 
 /* ---- dashboard modes ---- */
-.modes { margin: 10px 0 0; padding: 0 16px; display: flex; gap: 6px; overflow-x: auto; }
+.modes { margin: 10px 0 0; padding: 0 16px; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.modes::-webkit-scrollbar { display: none; }
+.modes .s { display: none; }
+@media (max-width: 600px) { .modes .l { display: none; } .modes .s { display: inline; } }
 .modes button { flex: none; border: 1px solid var(--line); background: var(--chip); color: var(--ink); border-radius: 99px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
 .modes button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 body.m-cards .layout, body.m-matrix .layout { max-width: 1300px; grid-template-columns: minmax(0, 1fr); }
 .layout > * { min-width: 0; } /* lets a wide table scroll in its own box instead of widening the page */
-body.m-cards #list { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; align-items: start; }
+body.m-cards #list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 12px; align-items: start; }
 body.m-cards .day { grid-column: 1 / -1; margin-bottom: 0; }
 body.m-cards .game { margin-bottom: 0; }
 body.m-cards aside.detail, body.m-matrix aside.detail, body.m-standings aside.detail { position: fixed; inset: 0; z-index: 20; border-radius: 0; border: 0; overflow: auto; background: var(--bg); max-height: none; top: 0;
@@ -223,8 +232,9 @@ body.m-standings .nav { visibility: hidden; }
 .stab { display: flex; gap: 6px; margin: 0 0 14px; }
 .stab button { border: 1px solid var(--line); background: var(--chip); color: var(--ink); border-radius: 99px; padding: 7px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
 .stab button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.confs { display: grid; grid-template-columns: 1fr; gap: 18px; align-items: start; }
-@media (min-width: 900px) { .confs { grid-template-columns: 1fr 1fr; } }
+.confs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
+.confs > * { min-width: 0; }
+@media (min-width: 900px) { .confs { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .conf > h2 { font-size: 13px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin: 0 4px 10px; }
 .div { background: var(--card); border: 1px solid var(--line); border-radius: 20px; margin-bottom: 14px; overflow: hidden; backdrop-filter: blur(18px); box-shadow: 0 10px 28px #0000001f; }
 .div > h3 { margin: 0; padding: 12px 16px 6px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
@@ -277,6 +287,58 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
 .mu { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 14px; font-weight: 700; flex-wrap: wrap; }
 .mu i { font-style: normal; color: var(--muted); font-weight: 600; font-size: 12px; }
 .mt { display: inline-flex; align-items: center; gap: 5px; } .mt img { width: 20px; height: 20px; object-fit: contain; } .mt b { color: var(--muted); font-size: 12px; }
+
+/* phones: tighter standings rows so the team name, badges and numbers fit on one line */
+@media (max-width: 520px) {
+  .stbl th { padding: 4px 5px 6px; }
+  .stbl td { padding: 9px 5px; }
+  .stbl th:first-child, .stbl td:first-child { padding-left: 10px; }
+  .stbl td.tn { gap: 6px; }
+  .stbl td.tn img { width: 20px; height: 20px; }
+  .stbl td.tn .sd { width: 14px; }
+  .stbl .lft { padding-left: 46px; }
+}
+/* Home Screen app: iOS draws white status bar text over the page, so give it a dark band in light mode */
+@media (display-mode: standalone) and (prefers-color-scheme: light) {
+  body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: #0b1020; z-index: 40; }
+}
+
+/* favorite team */
+:root { --fav: #f5b301; }
+.modes button.favb { display: inline-flex; align-items: center; gap: 6px; }
+@media (min-width: 601px) { .modes button.favb { margin-left: auto; } }
+.favb svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.favb.set svg { fill: var(--fav); stroke: var(--fav); }
+.favb img { width: 18px; height: 18px; object-fit: contain; }
+@media (max-width: 600px) { .modes button.favb { padding: 8px 11px; } .favb .fn, .favb img { display: none; } }
+body.m-cards .favnone { grid-column: 1 / -1; }
+.fs { color: var(--fav); font-style: normal; flex: none; }
+.game.fav { border-color: var(--fav); box-shadow: 0 0 0 1px var(--fav), 0 10px 28px #0000001f; }
+.mx th.gh.fav { box-shadow: inset 0 3px 0 var(--fav); }
+.stbl tr.fav td { background: color-mix(in srgb, var(--fav) 15%, transparent); }
+.bx-t.fv { background: color-mix(in srgb, var(--fav) 15%, transparent); }
+.bx.fav { border-color: var(--fav); }
+.favnone { color: var(--muted); font-size: 14px; padding: 4px 6px 10px; }
+.favcard { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 12px 14px; border-radius: 18px; background: var(--card); border: 1px solid var(--fav); backdrop-filter: blur(18px); }
+.favcard img { width: 36px; height: 36px; object-fit: contain; flex: none; }
+.favcard b { display: block; font-size: 15px; }
+.favcard span { display: block; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.sheet { position: fixed; inset: 0; z-index: 30; display: none; background: #00000066; overscroll-behavior: contain; }
+.sheet.open { display: block; }
+.sheet-in { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; background: var(--bg);
+  padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 30px); }
+@media (min-width: 700px) { .sheet-in { inset: 40px auto 40px 50%; width: 640px; transform: translateX(-50%); border-radius: 24px; border: 1px solid var(--line); box-shadow: 0 20px 60px #00000055; } }
+.sheet-h { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.sheet-h h2 { flex: 1; margin: 0; font-size: 20px; letter-spacing: -.02em; }
+.sheet-h button { border: 0; background: var(--chip); border-radius: 99px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
+.sheet-sub { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+.sheet h3 { margin: 16px 2px 8px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.tgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 560px) { .tgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.tpick { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 9px 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); font-size: 14px; font-weight: 700; cursor: pointer; text-align: left; }
+.tpick img { width: 24px; height: 24px; object-fit: contain; flex: none; }
+.tpick span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tpick.on { border-color: var(--fav); box-shadow: 0 0 0 1px var(--fav); }
 </style>
 </head>
 <body>
@@ -291,10 +353,12 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
 
 <div class="modes" id="modes">
   <button data-mode="split">Split</button>
-  <button data-mode="cards">Multi-column cards</button>
-  <button data-mode="matrix">Stat matrix</button>
-  <button data-mode="standings">Standings &amp; playoffs</button>
+  <button data-mode="cards"><span class="l">Multi-column cards</span><span class="s">Cards</span></button>
+  <button data-mode="matrix"><span class="l">Stat matrix</span><span class="s">Matrix</span></button>
+  <button data-mode="standings"><span class="l">Standings &amp; playoffs</span><span class="s">Standings</span></button>
+  <button class="favb" id="favBtn" aria-label="Pick your team"></button>
 </div>
+<div class="sheet" id="favSheet" role="dialog" aria-modal="true" aria-label="Pick your team"><div class="sheet-in" id="favIn"></div></div>
 
 <div class="layout">
   <main id="list" aria-live="polite"><div class="note">Loading games&hellip;</div></main>
@@ -312,6 +376,12 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
   const state = { summaries: {}, games: [], selected: null, season: null, week: null, viewing: null, timer: null };
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // favorite team, saved on this device
+  let fav = null; try { fav = JSON.parse(localStorage.getItem("nflFav") || "null"); } catch (_) {}
+  const isFav = (id) => !!fav && fav.id === String(id);
+  const hasFav = (g) => !!g && !!(isFav(g.away.id) || isFav(g.home.id));
+  const favFirst = (games) => { const i = games.findIndex(hasFav); return i < 0 ? games : [games[i], ...games.slice(0, i), ...games.slice(i + 1)]; };
+  const FSTAR = `<i class="fs" aria-label="Your team">\u2605</i>`;
   const hex = (h, fallback) => (h && /^[0-9a-f]{6}$/i.test(h) ? "#" + h : fallback);
 
   // ---------- data ----------
@@ -411,7 +481,7 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
     const lead = has && t.score != null && other.score != null && t.score >= other.score;
     const dim = has && t.score != null && other.score != null && t.score < other.score;
     const poss = g.state === "in" && g.situ && g.situ.poss && g.situ.poss === t.id ? BALL : "";
-    const nm = `<div class="nm"><b>${which === "away" ? "" : poss}<span>${esc(t.nick || t.abbr)}</span>${which === "away" ? poss : ""}</b><small>${esc(t.record)}</small></div>`;
+    const nm = `<div class="nm"><b>${isFav(t.id) ? FSTAR : ""}${which === "away" ? "" : poss}<span>${esc(t.nick || t.abbr)}</span>${which === "away" ? poss : ""}</b><small>${esc(t.record)}</small></div>`;
     const logo = t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy">` : "";
     const sc = `<span class="sc">${has && t.score != null ? t.score : "\u2013"}</span>`;
     const sb = which === "away" ? `<div class="sb">${logo}${sc}</div>` : `<div class="sb">${sc}${logo}</div>`;
@@ -421,7 +491,7 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
   function card(g) {
     const rz = g.state === "in" && g.situ && g.situ.rz ? `<span class="pill rz">RED ZONE</span>` : "";
     const situ = g.state === "in" && g.situ && g.situ.dd ? `<div class="situ">${esc(g.situ.dd)}</div>` : (g.note ? `<div class="situ">${esc(g.note)}</div>` : "");
-    return `<button class="game ${state.selected === g.id ? "sel" : ""}" data-id="${esc(g.id)}" style="--a:${g.away.color};--h:${g.home.color}">
+    return `<button class="game ${state.selected === g.id ? "sel" : ""} ${hasFav(g) ? "fav" : ""}" data-id="${esc(g.id)}" style="--a:${g.away.color};--h:${g.home.color}">
       <div class="bar">${statusPill(g)}${rz}<span class="net">${esc(g.network)}</span></div>
       <div class="matchup">${side(g.away, g, "away")}<span class="vs">${g.state === "pre" ? "@" : "VS"}</span>${side(g.home, g, "home")}</div>${situ}
     </button>`;
@@ -484,7 +554,7 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
     const el = $("list");
     if (!state.games.length) { el.innerHTML = `<div class="note">No games found for this week.</div>`; return; }
     const pick = (t, keys) => { if (!t) return null; for (const k of keys) { const s = (t.statistics || []).find((x) => x.name === k); if (s && s.displayValue) return s.displayValue; } return null; };
-    const info = state.games.map((g) => {
+    const info = favFirst(state.games).map((g) => {
       const sum = state.summaries[g.id];
       const teams = (sum && sum.boxscore && sum.boxscore.teams) || [];
       const find = (id) => teams.find((t) => t.team && String(t.team.id) === String(id));
@@ -496,7 +566,7 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
       const aw = g.state !== "pre" && Number(g.away.score) > Number(g.home.score);
       const hw = g.state !== "pre" && Number(g.home.score) > Number(g.away.score);
       const line = (t, lead) => `<div class="tm ${g.state !== "pre" && !lead ? "lo" : ""}" style="--c:${t.color}">${logo(t)}<span>${esc(t.abbr)}</span>${g.state !== "pre" ? `<span class="s">${esc(t.score)}</span>` : ""}</div>`;
-      return `<th class="gh" data-id="${esc(g.id)}"><div class="st2 ${g.state === "in" ? "live" : ""}">${esc(g.state === "pre" ? timeFmt.format(g.date) : (g.detail || "Final"))}</div>${line(g.away, !hw)}${line(g.home, !aw)}</th>`;
+      return `<th class="gh${hasFav(g) ? " fav" : ""}" data-id="${esc(g.id)}"><div class="st2 ${g.state === "in" ? "live" : ""}">${esc(g.state === "pre" ? timeFmt.format(g.date) : (g.detail || "Final"))}</div>${line(g.away, !hw)}${line(g.home, !aw)}</th>`;
     }).join("");
     const body = MX_COLS.map((c) => {
       const cells = info.map(({ g, sum, A, H }) => {
@@ -577,6 +647,7 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
     state.standingsAt = Date.now();
     state.standingsBusy = false;
     if (state.mode === "standings") renderStandings();
+    renderFavSheet();
   }
   // check every minute while the standings are on screen; loadStandings only fetches when the data is 10+ minutes old
   setInterval(() => {
@@ -592,7 +663,7 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
   const badge = (t) => (t.clinch ? `<em class="cb${t.out ? " cbo" : ""}" title="${esc(t.clinchText)}">${esc(t.clinch)}</em>` : "");
   function stRow(t, opts = {}) {
     const seedNo = opts.seedNo;
-    return `<tr class="${opts.cut ? "cut" : ""} ${t.out || opts.dim ? "out" : ""}"><td class="tn">${seedNo ? `<span class="sd">${seedNo}</span>` : ""}${t.logo ? `<img src="${esc(t.logo)}" alt="">` : ""}<span>${esc(t.name)}</span>${badge(t)}${opts.bye ? `<span class="bye">BYE</span>` : ""}${opts.left && opts.left.length ? `<span class="lft">Left: ${esc(opts.left.join(", "))}</span>` : ""}</td>
+    return `<tr class="${opts.cut ? "cut" : ""} ${t.out || opts.dim ? "out" : ""} ${isFav(t.id) ? "fav" : ""}"><td class="tn">${seedNo ? `<span class="sd">${seedNo}</span>` : ""}${t.logo ? `<img src="${esc(t.logo)}" alt="">` : ""}<span>${esc(t.name)}</span>${isFav(t.id) ? FSTAR : ""}${badge(t)}${opts.bye ? `<span class="bye">BYE</span>` : ""}${opts.left && opts.left.length ? `<span class="lft">Left: ${esc(opts.left.join(", "))}</span>` : ""}</td>
       <td>${esc(t.rec)}</td><td class="hide-s">${esc(t.pct)}</td><td class="hide-s">${esc(t.pf)}</td><td class="hide-s">${esc(t.pa)}</td><td class="${diffCls(t.diff)}">${esc(t.diff)}</td><td>${esc(t.strk)}</td></tr>`;
   }
   const stHead = `<tr><th>Team</th><th>W-L</th><th class="hide-s">PCT</th><th class="hide-s">PF</th><th class="hide-s">PA</th><th>DIFF</th><th>STRK</th></tr>`;
@@ -679,6 +750,26 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
     state.bracketBusy = false;
     if (state.mode === "standings" && (state.stView || defaultView()) === "bracket") { renderStandings(); renderDetail(); }
   }
+  const confOrder = () => {
+    const list = state.standings || [];
+    const i = fav ? list.findIndex((c) => c.divs.some((d) => d.teams.some((t) => isFav(t.id)))) : -1;
+    return i > 0 ? [list[i], ...list.filter((_, j) => j !== i)] : list;
+  };
+  const ordinal = (n) => n + (["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || "th");
+  // a one-line summary of the favorite team at the top of the standings
+  function favCard() {
+    if (!fav || !state.standings) return "";
+    for (const c of state.standings) for (const d of c.divs) {
+      const t = d.teams.find((x) => isFav(x.id)); if (!t) continue;
+      const place = [...d.teams].sort(sortTeams).indexOf(t) + 1;
+      const s = seedMap()[t.id];
+      const where = t.out ? "Eliminated" : s && s.seed <= 7 ? `${c.name} #${s.seed} seed` : s ? `${c.name} #${s.seed}, outside the top 7` : "";
+      const bits = [t.rec, `${ordinal(place)} in ${d.name}`, where, t.clinch && !t.out ? t.clinchText : ""].filter(Boolean);
+      const left = state.left && !t.out && state.left[t.id];
+      return `<div class="favcard">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : ""}<div><b>${FSTAR} ${esc(t.name)}</b><span>${esc(bits.join(" \u00B7 "))}</span>${left && left.length ? `<span>Left: ${esc(left.join(", "))}</span>` : ""}</div></div>`;
+    }
+    return "";
+  }
   const defaultView = () => (state.current && state.current.seasontype === 3 ? "bracket" : "seed");
 
   function seedMap() {
@@ -693,7 +784,7 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
     if (!t) return `<div class="bx-t tbd"><b></b><span>TBD</span></div>`;
     const score = g && g.state !== "pre" && g[side].score != null ? g[side].score : "";
     const lost = g && g.state === "post" && !g[side].winner;
-    return `<div class="bx-t${lost ? " lo" : ""}${g && g.state === "post" && g[side].winner ? " wn" : ""}"><b>${seed || ""}</b>${t.logo ? `<img src="${esc(t.logo)}" alt="">` : ""}<span>${esc(t.name || t.abbr)}</span><em>${esc(score)}</em></div>`;
+    return `<div class="bx-t${isFav(t.id) ? " fv" : ""}${lost ? " lo" : ""}${g && g.state === "post" && g[side].winner ? " wn" : ""}"><b>${seed || ""}</b>${t.logo ? `<img src="${esc(t.logo)}" alt="">` : ""}<span>${esc(t.name || t.abbr)}</span><em>${esc(score)}</em></div>`;
   }
   function bxFoot(g) {
     if (!g || g.projected) return "";
@@ -706,7 +797,7 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
     if (!g) return `<div class="bx">${note ? `<div class="bx-n">${esc(note)}</div>` : ""}${bxTeam(null)}${bxTeam(null)}</div>`;
     const s = (t) => (seeds[t.id] || {}).seed || "";
     const tap = !g.projected && g.id ? ` data-id="${esc(g.id)}" role="button" tabindex="0"` : "";
-    return `<div class="bx"${tap}>${note ? `<div class="bx-n">${esc(note)}</div>` : ""}${bxTeam(g.away, s(g.away), g, "away")}${bxTeam(g.home, s(g.home), g, "home")}${bxFoot(g)}</div>`;
+    return `<div class="bx${hasFav(g) ? " fav" : ""}"${tap}>${note ? `<div class="bx-n">${esc(note)}</div>` : ""}${bxTeam(g.away, s(g.away), g, "away")}${bxTeam(g.home, s(g.home), g, "home")}${bxFoot(g)}</div>`;
   }
   const fakeGame = (away, home) => ({ state: "pre", away: { ...away, score: null }, home: { ...home, score: null }, projected: true });
   function renderBracket() {
@@ -717,7 +808,7 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
     const inConf = (g, conf) => g && (seeds[g.away.id] || {}).conf === conf && (seeds[g.home.id] || {}).conf === conf;
     const started = wc.some((g) => seeds[g.away.id] && seeds[g.home.id]);
     let html = "";
-    for (const c of state.standings) {
+    for (const c of confOrder()) {
       const { ranked } = rankConf(c);
       const bySeed = (n) => ranked[n - 1];
       const games = (list) => list.filter((g) => inConf(g, c.name));
@@ -726,7 +817,7 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
       if (wcReal.length) wcCards = wcReal.sort((a, b) => (seeds[a.home.id].seed - seeds[b.home.id].seed)).map((g) => bxGame(g, seeds));
       else if (ranked.length >= 7) wcCards = [[7, 2], [6, 3], [5, 4]].map(([a, h]) => bxGame(fakeGame(bySeed(a), bySeed(h)), seeds));
       else wcCards = [bxGame(null, seeds), bxGame(null, seeds), bxGame(null, seeds)];
-      const bye = ranked[0] ? `<div class="bx bye1">${bxTeam(ranked[0], 1, null)}<div class="bx-f">First-round bye</div></div>` : "";
+      const bye = ranked[0] ? `<div class="bx bye1${isFav(ranked[0].id) ? " fav" : ""}">${bxTeam(ranked[0], 1, null)}<div class="bx-f">First-round bye</div></div>` : "";
       // divisional: real games once ESPN lists them; otherwise work them out when all three wild card games are final (the NFL re-seeds)
       let dvReal = games(dv), dvCards;
       if (dvReal.length) dvCards = dvReal.map((g) => bxGame(g, seeds));
@@ -760,10 +851,10 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
     if (Date.now() - state.standingsAt >= STANDINGS_MAX_AGE) loadStandings();
     const view = state.stView || defaultView();
     const tabs = `<div class="stab"><button data-sv="seed" class="${view === "seed" ? "on" : ""}">Playoff picture</button><button data-sv="bracket" class="${view === "bracket" ? "on" : ""}">Bracket</button><button data-sv="div" class="${view === "div" ? "on" : ""}">Divisions</button></div>`;
-    if (view === "bracket") { el.innerHTML = tabs + renderBracket(); return; }
+    if (view === "bracket") { el.innerHTML = tabs + favCard() + renderBracket(); return; }
     if (view === "seed") loadLeft();
     let body = "";
-    for (const c of state.standings) {
+    for (const c of confOrder()) {
       if (view === "div") {
         const all = c.divs.flatMap((d) => d.teams);
         body += `<section class="conf"><h2>${esc(c.full || c.name)}</h2>` + c.divs.map((d) => `<div class="div"><h3>${esc(d.name)}</h3><table class="stbl">${stHead}${[...d.teams].sort(sortTeams).map((t) => stRow(t)).join("")}</table></div>`).join("") + legend(all) + `</section>`;
@@ -771,7 +862,7 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
         body += pictureConf(c);
       }
     }
-    el.innerHTML = tabs + `<div class="confs">${body}</div>`;
+    el.innerHTML = tabs + favCard() + `<div class="confs">${body}</div>`;
   }
   $("list").addEventListener("click", (e) => {
     const b = e.target.closest("[data-sv]"); if (!b) return;
@@ -785,7 +876,11 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
     if (!state.games.length) { el.innerHTML = `<div class="note">No games found for this week.</div>`; return; }
     if (state.mode === "matrix") { renderMatrix(); $("prev").disabled = !(state.viewing && state.viewing.week > 1 || (state.viewing && state.viewing.seasontype === 3)); renderDetail(); return; }
     let html = "", lastDay = "";
+    const fg = state.games.find(hasFav);
+    if (fg) html += `<div class="day">Your team</div>` + card(fg);
+    else if (fav && state.viewing && state.viewing.seasontype === 2) html += `<div class="day">Your team</div><div class="favnone">No ${esc(fav.name)} game this week.</div>`;
     for (const g of state.games) {
+      if (g === fg) continue;
       const d = dayFmt.format(g.date);
       if (d !== lastDay) { html += `<div class="day">${esc(d)}</div>`; lastDay = d; }
       html += card(g);
@@ -989,10 +1084,49 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
     if (state.games.length) renderList();
   }
   $("modes").addEventListener("click", (e) => {
-    const b = e.target.closest("button"); if (b) setMode(b.dataset.mode, true);
+    const b = e.target.closest("[data-mode]"); if (b) setMode(b.dataset.mode, true);
   });
   let savedMode = null; try { savedMode = localStorage.getItem("nflMode"); } catch (_) {}
   setMode(params.get("mode") || savedMode || "split", false);
+
+  // ---------- favorite team picker ----------
+  const STAR = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z"/></svg>`;
+  function renderFavBtn() {
+    const b = $("favBtn");
+    b.classList.toggle("set", !!fav);
+    b.innerHTML = STAR + (fav && fav.logo ? `<img src="${esc(fav.logo)}" alt="">` : "") + `<span class="fn">${fav ? esc(fav.name) : "My team"}</span>`;
+    b.setAttribute("aria-label", fav ? "Your team: " + fav.name + ". Tap to change" : "Pick your team");
+  }
+  const favOpen = () => $("favSheet").classList.contains("open");
+  function renderFavSheet() {
+    if (!favOpen()) return;
+    const head = `<div class="sheet-h"><h2>Your team</h2>${fav ? `<button data-fav="">Clear</button>` : ""}<button id="favDone">Done</button></div>
+      <div class="sheet-sub">Your team's game goes to the top of each week, and it's highlighted in the standings and bracket. Saved on this device.</div>`;
+    let body;
+    if (state.standings == null) body = `<div class="note">Loading teams\u2026</div>`;
+    else if (state.standings === false) body = `<div class="note">Couldn't load the teams right now.<br><button id="favRetry">Try again</button></div>`;
+    else body = state.standings.map((c) => c.divs.map((d) => `<h3>${esc(d.name)}</h3><div class="tgrid">${[...d.teams].sort((a, b) => a.name.localeCompare(b.name)).map((t) =>
+      `<button class="tpick${isFav(t.id) ? " on" : ""}" data-fav="${esc(t.id)}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : ""}<span>${esc(t.name)}</span></button>`).join("")}</div>`).join("")).join("");
+    $("favIn").innerHTML = head + body;
+  }
+  function openFav() { $("favSheet").classList.add("open"); renderFavSheet(); if (!state.standings) loadStandings(); }
+  function closeFav() { $("favSheet").classList.remove("open"); }
+  function setFav(id) {
+    let t = null;
+    for (const c of state.standings || []) for (const d of c.divs) for (const x of d.teams) if (x.id === id) t = x;
+    fav = t ? { id: t.id, name: t.name, abbr: t.abbr, logo: t.logo } : null;
+    try { if (fav) localStorage.setItem("nflFav", JSON.stringify(fav)); else localStorage.removeItem("nflFav"); } catch (_) {}
+    renderFavBtn();
+    if (state.games.length || state.mode === "standings") renderList();
+  }
+  $("favBtn").onclick = openFav;
+  $("favSheet").addEventListener("click", (e) => {
+    if (e.target === $("favSheet") || e.target.closest("#favDone")) return closeFav();
+    if (e.target.closest("#favRetry")) { state.standings = null; loadStandings(); renderFavSheet(); return; }
+    const b = e.target.closest("[data-fav]"); if (!b) return;
+    setFav(b.dataset.fav); closeFav();
+  });
+  renderFavBtn();
 
   // ---------- behaviour ----------
   $("list").addEventListener("click", (e) => {
@@ -1005,6 +1139,7 @@ details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; fon
     if ((e.key === "Enter" || e.key === " ") && e.target.matches(".bx[data-id]")) { e.preventDefault(); e.target.click(); }
   });
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && favOpen()) { closeFav(); return; }
     if (e.key === "Escape" && state.selected) { state.selected = null; renderList(); }
   });
 
