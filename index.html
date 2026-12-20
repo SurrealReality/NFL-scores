@@ -343,6 +343,10 @@ body.m-cards .favnone { grid-column: 1 / -1; }
 .tpick img { width: 24px; height: 24px; object-fit: contain; flex: none; }
 .tpick span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tpick.on { border-color: var(--fav); box-shadow: 0 0 0 1px var(--fav); }
+/* NFL / NHL switch at the start of the mode row */
+.sports { flex: none; display: inline-flex; padding: 2px; gap: 2px; border-radius: 99px; border: 1px solid var(--line); background: var(--chip); }
+.sports a { padding: 6px 12px; border-radius: 99px; font-size: 13px; font-weight: 800; color: var(--muted); text-decoration: none; }
+.sports a[aria-current] { background: var(--ink); color: var(--bg); }
 </style>
 </head>
 <body>
@@ -356,6 +360,7 @@ body.m-cards .favnone { grid-column: 1 / -1; }
 </header>
 
 <div class="modes" id="modes">
+  <span class="sports" aria-label="Sport"><a aria-current="page">NFL</a><a href="nhl/">NHL</a></span>
   <button data-mode="split">Split</button>
   <button data-mode="cards"><span class="l">Multi-column cards</span><span class="s">Cards</span></button>
   <button data-mode="matrix"><span class="l">Stat matrix</span><span class="s">Matrix</span></button>
