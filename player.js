@@ -15,7 +15,10 @@
     let last;
     for (const base of BASES) {
       try {
-        const res = await fetch(base + SPORT + "/athletes/" + path);
+        // give up on a slow answer so the page never sits on "Loading" for good
+        const ctl = typeof AbortController === "function" ? new AbortController() : null;
+        const timer = ctl && setTimeout(() => ctl.abort(), 15000);
+        const res = await fetch(base + SPORT + "/athletes/" + path, ctl ? { signal: ctl.signal } : undefined).finally(() => clearTimeout(timer));
         if (res.ok) return await res.json();
         last = new Error("HTTP " + res.status);
       } catch (e) { last = e; }
@@ -127,11 +130,12 @@
 
   // ---------- open / close ----------
   // a fresh element each time, so iPhone Safari never shows a stale or blank page
-  function freshSheet() {
-    const old = document.getElementById("pp");
+  // (a closed page is taken out entirely, so nothing invisible is left lying over the scores to catch taps)
+  function freshSheet(isOpen) {
+    document.querySelectorAll(".pp").forEach((x) => x.remove());
     const el = document.createElement("div");
-    el.id = "pp"; el.className = "pp"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
-    if (old) { el.className = old.className; old.replaceWith(el); } else document.body.appendChild(el);
+    el.id = "pp"; el.className = isOpen ? "pp open" : "pp"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
+    document.body.appendChild(el);
     return el;
   }
   function paint(el, html, hint) {
@@ -142,7 +146,7 @@
     hint = hint || {};
     const my = ++token;
     shown = id;
-    const el = freshSheet();
+    const el = freshSheet(false);
     paint(el, `<div class="pp-hero" style="--tc:var(--accent)"><div class="pp-av">${hint.img ? `<img src="${esc(hint.img)}" alt="">` : esc(initials(hint.name))}</div><div><h2>${esc(hint.name || "")}</h2></div></div><div class="pp-load">Loading player\u2026</div>`, hint);
     void el.offsetHeight;
     el.classList.add("open");
@@ -153,21 +157,25 @@
       const a = (d.bio && d.bio.athlete) || {};
       const tc = hex(a.team && a.team.color) || hint.color || "var(--accent)";
       const html = hero(a, hint) + highlights(a) + bio(a) + seasonTable(d.ov) + gameLog(d.log, a.team && a.team.id);
-      const fresh = freshSheet();
+      const fresh = freshSheet(true);
       paint(fresh, html || `<div class="pp-note">No details for this player yet.</div>`, hint);
       fresh.style.setProperty("--tc", tc);
       fresh.querySelector(".pp-hero").style.setProperty("--tc", tc);
       if (!d.ov && !d.log) fresh.querySelector(".pp-in").insertAdjacentHTML("beforeend", `<div class="pp-note">Season stats and the game log aren't available right now.</div>`);
     } catch (_) {
       if (my !== token) return;
-      const fresh = freshSheet();
-      paint(fresh, `<div class="pp-note">Couldn't load this player right now. Check your connection and try again.</div>`, hint);
+      const fresh = freshSheet(true);
+      paint(fresh, `<div class="pp-note">Couldn't load this player right now. Check your connection and try again.</div><button class="pp-back pp-retry" type="button">Try again</button>`, hint);
+      fresh.querySelector(".pp-retry").onclick = () => open(id, hint);
     }
   }
   function hide() {
     token++; shown = null;
-    const el = document.getElementById("pp");
-    if (el) el.classList.remove("open");
+    document.querySelectorAll(".pp").forEach((el) => {
+      el.classList.remove("open");
+      el.style.pointerEvents = "none";
+      setTimeout(() => { if (!el.classList.contains("open")) el.remove(); }, 300);   // after the slide-down
+    });
   }
   function close() {
     if (pushed) { pushed = false; history.back(); }   // the popstate below hides it
