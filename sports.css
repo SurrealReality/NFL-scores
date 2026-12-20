@@ -1,0 +1,12 @@
+/* sport switch in the top row, shared by every page */
+.sportpick { display: none; }
+/* with four sports the pill row no longer fits beside the title and arrows on a phone,
+   so phones get one compact pill that opens the phone's own picker */
+@media (max-width: 600px) {
+  header.top .sports { display: none; }
+  .sportpick { position: relative; flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 8px 12px; border-radius: 99px;
+    border: 1px solid var(--line); background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 800; }
+  .sportpick::after { content: ""; width: 7px; height: 7px; margin: -3px 0 0 1px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
+  /* the real menu sits invisibly on top of the pill; 16px text stops iPhone zooming in when it opens */
+  .sportpick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; -webkit-appearance: none; appearance: none; }
+}

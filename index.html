@@ -12,6 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="sports.css">
 <title>NFL Scores</title>
 <style>
 :root {
@@ -367,7 +368,8 @@ header.top .sports a { padding: 7px 12px; }
 <body>
 <header class="top">
   <h1>Scores <small id="weekLabel">&nbsp;</small></h1>
-  <nav class="sports" aria-label="Sport"><a aria-current="page">NFL</a><a href="nhl/">NHL</a></nav>
+  <nav class="sports" aria-label="Sport"><a aria-current="page">NFL</a><a href="nhl/">NHL</a><a href="nba/">NBA</a><a href="ncaaf/">NCAAF</a></nav>
+  <label class="sportpick"><span>NFL</span><select aria-label="Sport" autocomplete="off" onchange="location.href=this.value"><option value="./" selected>NFL</option><option value="nhl/">NHL</option><option value="nba/">NBA</option><option value="ncaaf/">NCAAF</option></select></label>
   <div class="nav">
     <button id="prev" aria-label="Previous week">&#8249;</button>
     <button id="now" class="now" aria-label="This week"><span class="l">This week</span><span class="s">Now</span></button>
