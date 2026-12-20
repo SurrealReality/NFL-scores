@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="../sports.css">
+<link rel="stylesheet" href="../player.css">
 <title>NBA Scores</title>
 <style>
 :root {
@@ -595,7 +596,7 @@ header.top .sports a { padding: 7px 12px; }
         const ath = a.athlete || {};
         if (a.didNotPlay || !a.stats || !a.stats.length) continue;
         const key = ath.id || ath.displayName; if (seen.has(key)) continue; seen.add(key);
-        out.push({ name: ath.shortName || ath.displayName || "", img: (ath.headshot && ath.headshot.href) || "", at: (l) => { const i = labels.indexOf(l); return i >= 0 ? a.stats[i] : null; } });
+        out.push({ pid: ath.id || "", name: ath.shortName || ath.displayName || "", img: (ath.headshot && ath.headshot.href) || "", at: (l) => { const i = labels.indexOf(l); return i >= 0 ? a.stats[i] : null; } });
       }
     }
     return { players: out };
@@ -621,7 +622,7 @@ header.top .sports a { padding: 7px 12px; }
       const row = { label: c.label, away: [], home: [] };
       for (const w of ["away", "home"]) {
         const r = R[w]; if (!r) continue;
-        row[w] = r.players.map((p) => { const v = c.get(p); return v ? { name: p.name, img: p.img, ...v } : null; })
+        row[w] = r.players.map((p) => { const v = c.get(p); return v ? { pid: p.pid, name: p.name, img: p.img, ...v } : null; })
           .filter(Boolean).sort((a, b) => b.y - a.y).slice(0, n);
       }
       out[c.label] = row;
@@ -659,7 +660,7 @@ header.top .sports a { padding: 7px 12px; }
     const tops = info.map(({ g, sum }) => (g.state === "pre" ? null : topPlayers(g, sum, 3)));
     const cats = PCATS.filter((d) => d.mx).map((d) => d.label).filter((l) => tops.some((t) => t && t[l] && (t[l].away.length || t[l].home.length)));
     const pcell = (list, color) => list.length
-      ? list.map((p) => `<div class="mp" style="--c:${color}"><b>${esc(p.name)}</b><small>${esc(p.line)}</small></div>`).join("")
+      ? list.map((p) => `<div class="mp" style="--c:${color}"${p.pid ? ` data-pid="${esc(p.pid)}"` : ""}><b>${esc(p.name)}</b><small>${esc(p.line)}</small></div>`).join("")
       : `<div class="mp none"><small>\u2013</small></div>`;
     const players = cats.length ? `<tr class="sect"><th class="rl">Player stats</th>${info.map(() => "<td></td>").join("")}</tr>` + cats.map((cat) => {
       const cells = info.map(({ g, sum }, i) => {
@@ -1040,7 +1041,7 @@ header.top .sports a { padding: 7px 12px; }
       const label = catLabel(c);
       const a = top.athlete;
       const entry = map.get(label) || {};
-      if (!entry[which]) entry[which] = { name: a.shortName || a.displayName || "", line: top.displayValue || "", img: (a.headshot && a.headshot.href) || "" };
+      if (!entry[which]) entry[which] = { pid: a.id || "", name: a.shortName || a.displayName || "", line: top.displayValue || "", img: (a.headshot && a.headshot.href) || "" };
       map.set(label, entry);
     };
     if (sum && Array.isArray(sum.leaders)) for (const t of sum.leaders) for (const c of t.leaders || []) add(c, t.team && t.team.id);
@@ -1053,7 +1054,7 @@ header.top .sports a { padding: 7px 12px; }
     if (!p) return `<div class="pc none"></div>`;
     const ini = p.name.replace(/[^A-Za-z. ]/g, "").split(/[ .]+/).filter(Boolean).slice(-2).map((x) => x[0]).join("").toUpperCase();
     const av = p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy">` : `<b>${esc(ini)}</b>`;
-    return `<div class="pc ${side}"><span class="av" style="--c:${color}">${av}</span><div class="pt"><strong>${esc(p.name)}</strong><small>${esc(p.line)}</small></div></div>`;
+    return `<div class="pc ${side}"${p.pid ? ` data-pid="${esc(p.pid)}"` : ""}><span class="av" style="--c:${color}">${av}</span><div class="pt"><strong>${esc(p.name)}</strong><small>${esc(p.line)}</small></div></div>`;
   }
   function leadersBlock(g, sum) {
     if (!roster(sum, g.away.id) && !roster(sum, g.home.id)) return leadersOnly(g, sum);
@@ -1334,5 +1335,6 @@ header.top .sports a { padding: 7px 12px; }
   go({});
 })();
 </script>
+<script src="../player.js" data-sport="basketball/nba" defer></script>
 </body>
 </html>

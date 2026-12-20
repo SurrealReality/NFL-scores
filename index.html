@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="sports.css">
+<link rel="stylesheet" href="player.css">
 <title>NFL Scores</title>
 <style>
 :root {
@@ -560,6 +561,7 @@ header.top .sports a { padding: 7px 12px; }
         const labels = cat.labels || [];
         const at = (a, l) => { const i = labels.indexOf(l); return i >= 0 && a.stats ? a.stats[i] : null; };
         const list = (cat.athletes || []).map((a) => ({
+          pid: (a.athlete && a.athlete.id) || "",
           name: (a.athlete && (a.athlete.shortName || a.athlete.displayName)) || "",
           img: (a.athlete && a.athlete.headshot && a.athlete.headshot.href) || "",
           y: num(at(a, def.sort)),
@@ -573,8 +575,8 @@ header.top .sports a { padding: 7px 12px; }
     // fallback: use the single leader where the box score has nothing
     for (const r of leaderPairs(g, sum)) {
       const row = out[r.label]; if (!row) continue;
-      if (!row.away.length && r.away) row.away = [{ name: r.away.name, line: r.away.line }];
-      if (!row.home.length && r.home) row.home = [{ name: r.home.name, line: r.home.line }];
+      if (!row.away.length && r.away) row.away = [{ pid: r.away.pid, name: r.away.name, line: r.away.line }];
+      if (!row.home.length && r.home) row.home = [{ pid: r.home.pid, name: r.home.name, line: r.home.line }];
     }
     return out;
   }
@@ -612,7 +614,7 @@ header.top .sports a { padding: 7px 12px; }
     const tops = info.map(({ g, sum }) => (g.state === "pre" ? null : topPlayers(g, sum, 3)));
     const cats = MX_PLAYERS.map((d) => d.label).filter((l) => tops.some((t) => t && t[l] && (t[l].away.length || t[l].home.length)));
     const pcell = (list, color) => list.length
-      ? list.map((p) => `<div class="mp" style="--c:${color}"><b>${esc(p.name)}</b><small>${esc(p.line)}</small></div>`).join("")
+      ? list.map((p) => `<div class="mp" style="--c:${color}"${p.pid ? ` data-pid="${esc(p.pid)}"` : ""}><b>${esc(p.name)}</b><small>${esc(p.line)}</small></div>`).join("")
       : `<div class="mp none"><small>\u2013</small></div>`;
     const players = cats.length ? `<tr class="sect"><th class="rl">Player stats</th>${info.map(() => "<td></td>").join("")}</tr>` + cats.map((cat) => {
       const cells = info.map(({ g, sum }, i) => {
@@ -1000,7 +1002,7 @@ header.top .sports a { padding: 7px 12px; }
       const label = catLabel(c);
       const a = top.athlete;
       const entry = map.get(label) || {};
-      if (!entry[which]) entry[which] = { name: a.shortName || a.displayName || "", line: top.displayValue || "", img: (a.headshot && a.headshot.href) || "" };
+      if (!entry[which]) entry[which] = { pid: a.id || "", name: a.shortName || a.displayName || "", line: top.displayValue || "", img: (a.headshot && a.headshot.href) || "" };
       map.set(label, entry);
     };
     if (sum && Array.isArray(sum.leaders) && sum.leaders.length) {
@@ -1015,7 +1017,7 @@ header.top .sports a { padding: 7px 12px; }
     if (!p) return `<div class="pc none"></div>`;
     const ini = p.name.replace(/[^A-Za-z. ]/g, "").split(/[ .]+/).filter(Boolean).slice(-2).map((x) => x[0]).join("").toUpperCase();
     const av = p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy">` : `<b>${esc(ini)}</b>`;
-    return `<div class="pc ${side}"><span class="av" style="--c:${color}">${av}</span><div class="pt"><strong>${esc(p.name)}</strong><small>${esc(p.line)}</small></div></div>`;
+    return `<div class="pc ${side}"${p.pid ? ` data-pid="${esc(p.pid)}"` : ""}><span class="av" style="--c:${color}">${av}</span><div class="pt"><strong>${esc(p.name)}</strong><small>${esc(p.line)}</small></div></div>`;
   }
   // how many of each team's players show before "Show all"
   const PANEL_SHOW = { Passing: 2, Rushing: 3, Receiving: 4, Defense: 4, Interceptions: 2, Kicking: 1, Punting: 1 };
@@ -1325,5 +1327,6 @@ header.top .sports a { padding: 7px 12px; }
   go({});
 })();
 </script>
+<script src="player.js" data-sport="football/nfl" defer></script>
 </body>
 </html>
