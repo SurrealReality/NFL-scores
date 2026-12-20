@@ -1,11 +1,14 @@
 # Scores
 
-A phone-friendly scores app for NFL, NHL, NBA and college football, using ESPN's free data feeds. It runs on GitHub Pages:
+A phone-friendly scores app for NFL, NHL, NBA, WNBA, college football and men's and women's college basketball, using ESPN's free data feeds. It runs on GitHub Pages:
 
 - NFL: `/NFL-scores/`
 - NHL: `/NFL-scores/nhl/`
 - NBA: `/NFL-scores/nba/`
+- WNBA: `/NFL-scores/wnba/`
 - College football: `/NFL-scores/ncaaf/`
+- Men's college basketball: `/NFL-scores/ncaam/`
+- Women's college basketball: `/NFL-scores/ncaaw/`
 
 ## What it does
 
@@ -14,7 +17,7 @@ A phone-friendly scores app for NFL, NHL, NBA and college football, using ESPN's
 - **Player pages:** tap a player's name or photo to see their bio, season stats and last 10 games.
 - **Standings and playoffs:** division standings, playoff picture and a bracket with tappable games (NFL, NHL, NBA). College football has the playoff bracket, rankings and conference standings.
 - **Favorite team:** pick a team with the star. It's pinned to the top and highlighted everywhere.
-- **Phone app:** add any page to the Home Screen for its own icon and full screen. One sport button in the top row switches between the four sports.
+- **Phone app:** add any page to the Home Screen for its own icon and full screen. One sport button in the top row switches between the sports.
 
 ## Files
 
