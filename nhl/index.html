@@ -368,6 +368,17 @@ header.top .sports a { padding: 7px 12px; }
   .nav button.now { padding: 0 11px; }
   .nav .now .l { display: none; } .nav .now .s { display: inline; }
 }
+/* full box score in the game panel */
+.bxtab { margin: 0 0 8px; }
+.bxs { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; border: 1px solid var(--line); border-radius: 14px; margin-bottom: 10px; }
+table.bxt { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+.bxt th, .bxt td { padding: 7px 8px; text-align: center; white-space: nowrap; border-top: 1px solid var(--line); }
+.bxt thead th { border-top: 0; font-size: 10.5px; font-weight: 800; letter-spacing: .04em; color: var(--muted); }
+.bxt tbody th, .bxt thead th:first-child { position: sticky; left: 0; z-index: 1; text-align: left; background: var(--bg); }
+.bxt tbody th { font-weight: 700; border-left: 3px solid var(--c, transparent); max-width: 132px; }
+.bxt tbody th span { display: inline-block; max-width: 96px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.bxt tbody th small { margin-left: 5px; font-size: 10px; color: var(--muted); font-weight: 700; }
+.bxt tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--ink) 4%, transparent); }
 </style>
 </head>
 <body>
@@ -601,7 +612,7 @@ header.top .sports a { padding: 7px 12px; }
           const ath = a.athlete || {};
           if (!a.stats || !a.stats.length) continue;
           const key = ath.id || ath.displayName; if (seen.has(key)) continue; seen.add(key);
-          out.push({ name: ath.shortName || ath.displayName || "", img: (ath.headshot && ath.headshot.href) || "", at: (l) => { const i = labels.indexOf(l); return i >= 0 ? a.stats[i] : null; } });
+          out.push({ name: ath.shortName || ath.displayName || "", pos: (ath.position && ath.position.abbreviation) || "", img: (ath.headshot && ath.headshot.href) || "", at: (l) => { const i = labels.indexOf(l); return i >= 0 ? a.stats[i] : null; } });
         }
       }
       return out;
@@ -1092,6 +1103,38 @@ header.top .sports a { padding: 7px 12px; }
     }).join("");
     return body ? `${sh("users", "Player stats")}${body}` : leadersOnly(g, sum);
   }
+  // full box score: every skater and goalie for one team at a time, in a table that scrolls inside its own box
+  const SK_COLS = [
+    ["G", (p) => p.at("G")], ["A", (p) => p.at("A")],
+    ["P", (p) => (p.at("G") == null && p.at("A") == null ? null : num(p.at("G")) + num(p.at("A")))],
+    ["+/-", (p) => p.at("+/-")], ["SOG", (p) => (p.at("S") != null ? p.at("S") : p.at("SOG"))],
+    ["HIT", (p) => p.at("HT")], ["BLK", (p) => p.at("BS")], ["TK", (p) => p.at("TK")], ["GV", (p) => p.at("GV")],
+    ["FO", (p) => (num(p.at("FW")) + num(p.at("FL")) ? num(p.at("FW")) + "-" + num(p.at("FL")) : p.at("FW") == null ? null : "")],
+    ["PIM", (p) => p.at("PIM")], ["SHF", (p) => p.at("SHFT")], ["TOI", (p) => p.at("TOI")],
+  ];
+  const GL_COLS = [
+    ["SA", (p) => p.at("SA")], ["SV", (p) => (p.at("SV") != null ? p.at("SV") : p.at("SA") == null ? null : Math.max(num(p.at("SA")) - num(p.at("GA")), 0))],
+    ["GA", (p) => p.at("GA")], ["SV%", (p) => p.at("SV%")], ["TOI", (p) => p.at("TOI")],
+  ];
+  function boxTable(list, cols, color, title) {
+    const used = cols.filter(([, f]) => list.some((p) => { const v = f(p); return v != null && v !== ""; }));
+    if (!list.length || !used.length) return "";
+    const cell = (v) => (v == null || v === "" ? "\u2013" : esc(v));
+    return `<div class="bxs"><table class="bxt"><thead><tr><th>${esc(title)}</th>${used.map(([h]) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${list.map((p) =>
+      `<tr><th style="--c:${color}"><span>${esc(p.name)}</span>${p.pos ? `<small>${esc(p.pos)}</small>` : ""}</th>${used.map(([, f]) => `<td>${cell(f(p))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  }
+  function boxScoreBlock(g, sum) {
+    const R = { away: roster(sum, g.away.id), home: roster(sum, g.home.id) };
+    if (!R.away && !R.home) return "";
+    const which = state.boxSide && state.boxSide[g.id] === "home" ? "home" : state.boxSide && state.boxSide[g.id] === "away" ? "away" : R.away ? "away" : "home";
+    const t = g[which], r = R[which] || { skaters: [], goalies: [] };
+    const toi = (p) => num(p.at("TOI"));
+    const skaters = [...r.skaters].sort((a, b) => (num(b.at("G")) + num(b.at("A"))) - (num(a.at("G")) + num(a.at("A"))) || num(b.at("G")) - num(a.at("G")) || toi(b) - toi(a));
+    const goalies = [...r.goalies].sort((a, b) => toi(b) - toi(a));
+    const tabs = `<div class="stab bxtab">${["away", "home"].map((w) => `<button data-box="${w}" class="${w === which ? "on" : ""}">${esc(g[w].abbr)}</button>`).join("")}</div>`;
+    const body = boxTable(skaters, SK_COLS, t.color, "Skaters") + boxTable(goalies, GL_COLS, t.color, "Goalies");
+    return `${sh("list", "Box score", t.name)}${tabs}${body || `<div class="sub">No box score for ${esc(t.name)} yet.</div>`}`;
+  }
   function leadersOnly(g, sum) {
     const pairs = leaderPairs(g, sum);
     if (!pairs.length) return "";
@@ -1173,7 +1216,7 @@ header.top .sports a { padding: 7px 12px; }
         <div class="matchup" style="--a:${g.away.color};--h:${g.home.color}">${side(g.away, g, "away")}<span class="vs">${g.state === "pre" ? "@" : "VS"}</span>${side(g.home, g, "home")}</div></div>
       ${s ? `<div class="sub" style="text-align:center;margin-top:8px">${esc(s)}</div>` : ""}
       ${g.state !== "pre" ? periodTable(g) : ""}
-      ${stats}${leaders}${note}
+      ${stats}${leaders}${g.state === "pre" ? "" : boxScoreBlock(g, sum)}${note}
       ${g.state !== "pre" ? scoringBlock(g, sum) : ""}
       ${sh("pin", "Game info")}<div class="chips">${chips.map(([i, t]) => `<span class="chip">${ico(i)}${esc(t)}</span>`).join("")}</div>`;
     if (!wasOpen) void el.offsetHeight; // let the full-screen panel slide in
@@ -1182,6 +1225,7 @@ header.top .sports a { padding: 7px 12px; }
     state.shownDetail = g.id;
     $("back").onclick = () => { state.selected = null; renderList(); };
     el.querySelectorAll(".more").forEach((b) => { b.onclick = () => { const k = b.dataset.k; state.open[k] = !state.open[k]; renderDetail(); }; });
+    el.querySelectorAll("[data-box]").forEach((b) => { b.onclick = () => { (state.boxSide ||= {})[g.id] = b.dataset.box; renderDetail(); }; });
     loadSummary(g);
   }
 
