@@ -377,6 +377,8 @@ body.m-cards .favnone { grid-column: 1 / -1; }
   const params = new URLSearchParams(location.search);
   const DEMO = params.has("demo");
 
+  // wide screens show the game panel beside the list; otherwise it opens over the page
+  const wideMq = window.matchMedia ? matchMedia("(min-width: 900px)") : null;
   const state = { summaries: {}, games: [], selected: null, open: {}, season: null, week: null, viewing: null, timer: null };
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1068,11 +1070,24 @@ body.m-cards .favnone { grid-column: 1 / -1; }
     if (state.selected === g.id) renderDetail();
   }
 
+  // iPhone Safari can leave the side panel blank after its contents change (until a rotation forces a redraw),
+  // so each render builds a fresh panel element instead of rewriting the old one
+  function freshPanel() {
+    const old = $("detail");
+    const el = old.cloneNode(false);
+    el.dataset.scroll = old.scrollTop;
+    old.replaceWith(el);
+    return el;
+  }
   function renderDetail() {
-    const el = $("detail");
-    const g = state.mode === "standings"
+    const el = freshPanel();
+    const wasOpen = el.classList.contains("open");
+    let g = state.mode === "standings"
       ? (state.bracket || []).flat().find((x) => x.id === state.selected)
       : state.games.find((x) => x.id === state.selected);
+    // after switching views, a panel that would cover the page stays closed until a game is tapped
+    const overlay = state.mode !== "split" || (wideMq && !wideMq.matches);
+    if (g && overlay && state.panelClosed) g = null;
     if (!g) { state.shownDetail = null; el.classList.remove("open"); el.innerHTML = `<div class="empty"><b>Pick a game</b>Tap any game to see the quarter scores, team stats, player leaders, and scoring.</div>`; return; }
     const sum = state.summaries[g.id];
     const gi = (sum && sum.gameInfo) || {};
@@ -1098,8 +1113,10 @@ body.m-cards .favnone { grid-column: 1 / -1; }
       ${stats}${leaders}${note}
       ${g.state !== "pre" ? scoringBlock(g, sum) : ""}
       ${sh("pin", "Game info")}<div class="chips">${chips.map(([i, t]) => `<span class="chip">${ico(i)}${esc(t)}</span>`).join("")}</div>`;
+    if (!wasOpen) void el.offsetHeight; // let the full-screen panel slide in
     el.classList.add("open");
-    if (state.shownDetail !== g.id) { el.scrollTop = 0; state.shownDetail = g.id; }
+    el.scrollTop = state.shownDetail === g.id ? Number(el.dataset.scroll) || 0 : 0;
+    state.shownDetail = g.id;
     $("back").onclick = () => { state.selected = null; renderList(); };
     el.querySelectorAll(".more").forEach((b) => { b.onclick = () => { const k = b.dataset.k; state.open[k] = !state.open[k]; renderDetail(); }; });
     loadSummary(g);
@@ -1110,6 +1127,7 @@ body.m-cards .favnone { grid-column: 1 / -1; }
   function setMode(m, save) {
     if (!MODES.includes(m)) m = "split";
     if (state.mode !== m && (state.mode === "standings" || m === "standings")) state.selected = null;
+    if (state.mode && state.mode !== m) state.panelClosed = true;
     state.mode = m;
     document.body.classList.remove("m-split", "m-cards", "m-matrix", "m-standings");
     document.body.classList.add("m-" + m);
@@ -1163,13 +1181,13 @@ body.m-cards .favnone { grid-column: 1 / -1; }
   renderFavBtn();
 
   // redraw the game panel when the layout switches between side-by-side and full-screen panel (rotation)
-  const wideMq = window.matchMedia ? matchMedia("(min-width: 900px)") : null;
   if (wideMq) { const redraw = () => renderDetail(); wideMq.addEventListener ? wideMq.addEventListener("change", redraw) : wideMq.addListener(redraw); }
 
   // ---------- behaviour ----------
   $("list").addEventListener("click", (e) => {
     const b = e.target.closest(".game, [data-id]"); if (!b) return;
     state.selected = b.dataset.id;
+    state.panelClosed = false;
     renderList();
   });
 
