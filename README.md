@@ -2,10 +2,10 @@
 
 A phone-friendly scores app for NFL, NHL, NBA and college football, using ESPN's free data feeds. It runs on GitHub Pages:
 
-- NFL: `/nfl-scores/`
-- NHL: `/nfl-scores/nhl/`
-- NBA: `/nfl-scores/nba/`
-- College football: `/nfl-scores/ncaaf/`
+- NFL: `/NFL-scores/`
+- NHL: `/NFL-scores/nhl/`
+- NBA: `/NFL-scores/nba/`
+- College football: `/NFL-scores/ncaaf/`
 
 ## What it does
 
