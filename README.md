@@ -9,7 +9,7 @@ A phone-friendly scores app for NFL, NHL, NBA and college football, using ESPN's
 
 ## What it does
 
-- **Scores:** Split view (games beside a game panel), Cards and Stat matrix views. NFL and college football go week by week, NHL and NBA day by day. Live games refresh every 30 seconds.
+- **Scores:** Split view (games beside a game panel), Cards and Stat matrix views. NFL and college football go week by week, NHL and NBA day by day. Live games refresh every 20 seconds (every 5 minutes when nothing is live), and pause while the app is in the background.
 - **Game panel:** quarter or period scores, team stats, player stats with Show all, scoring summary and game info. NHL also has a full skater and goalie box score.
 - **Player pages:** tap a player's name or photo to see their bio, season stats and last 10 games.
 - **Standings and playoffs:** division standings, playoff picture and a bracket with tappable games (NFL, NHL, NBA). College football has the playoff bracket, rankings and conference standings.
