@@ -178,7 +178,8 @@ aside.detail .sub { color: var(--muted); font-size: 13px; }
 .modes { margin: 10px 0 0; padding: 0 16px; display: flex; gap: 6px; overflow-x: auto; }
 .modes button { flex: none; border: 1px solid var(--line); background: var(--chip); color: var(--ink); border-radius: 99px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
 .modes button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-body.m-cards .layout, body.m-matrix .layout { max-width: 1300px; grid-template-columns: 1fr; }
+body.m-cards .layout, body.m-matrix .layout { max-width: 1300px; grid-template-columns: minmax(0, 1fr); }
+.layout > * { min-width: 0; } /* lets a wide table scroll in its own box instead of widening the page */
 body.m-cards #list { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; align-items: start; }
 body.m-cards .day { grid-column: 1 / -1; margin-bottom: 0; }
 body.m-cards .game { margin-bottom: 0; }
@@ -187,7 +188,7 @@ body.m-cards aside.detail, body.m-matrix aside.detail, body.m-standings aside.de
 body.m-cards aside.detail.open, body.m-matrix aside.detail.open, body.m-standings aside.detail.open { transform: none; visibility: visible; }
 body.m-cards .back, body.m-matrix .back, body.m-standings .back { display: inline-block; }
 
-.mx-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 22px; background: var(--card); backdrop-filter: blur(18px); box-shadow: 0 10px 28px #0000001f; }
+.mx-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; border: 1px solid var(--line); border-radius: 22px; background: var(--card); backdrop-filter: blur(18px); box-shadow: 0 10px 28px #0000001f; }
 table.mx { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 14px; }
 .mx th, .mx td { padding: 10px 12px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; border-top: 1px solid var(--line); }
 .mx thead th { border-top: 0; padding: 14px 12px 12px; vertical-align: top; background: var(--bg); min-width: 138px; }
@@ -197,6 +198,7 @@ table.mx { border-collapse: separate; border-spacing: 0; width: 100%; font-size:
 .mx tbody tr:nth-child(even) td, .mx tbody tr:nth-child(even) th.rl { background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .mx th.rl, .mx th.corner { position: sticky; left: 0; z-index: 3; text-align: left; background: var(--bg); font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); min-width: 120px; }
 .mx th.corner { z-index: 4; }
+@media (max-width: 600px) { .mx th.rl, .mx th.corner { min-width: 0; width: 92px; white-space: normal; font-size: 10.5px; letter-spacing: .02em; padding: 8px; } .mx thead th { min-width: 128px; } }
 .mx .tm { display: flex; align-items: center; gap: 7px; font-weight: 800; line-height: 1.6; text-align: left; border-left: 3px solid var(--c, transparent); padding-left: 7px; margin-top: 4px; }
 .mx .tm img { width: 20px; height: 20px; object-fit: contain; }
 .mx .tm .s { margin-left: auto; padding-left: 12px; font-weight: 900; }
@@ -216,7 +218,7 @@ table.mx { border-collapse: separate; border-spacing: 0; width: 100%; font-size:
 .mx .mp.none { border-color: transparent; }
 
 /* standings */
-body.m-standings .layout { max-width: 1300px; grid-template-columns: 1fr; }
+body.m-standings .layout { max-width: 1300px; grid-template-columns: minmax(0, 1fr); }
 body.m-standings .nav { visibility: hidden; }
 .stab { display: flex; gap: 6px; margin: 0 0 14px; }
 .stab button { border: 1px solid var(--line); background: var(--chip); color: var(--ink); border-radius: 99px; padding: 7px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
