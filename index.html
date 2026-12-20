@@ -240,6 +240,23 @@ table.stbl { width: 100%; border-collapse: collapse; font-size: 14px; font-varia
 .stbl .pos { color: #2fb36a; } .stbl .neg { color: #e2504c; }
 .stbl .hide-s { display: none; } @media (min-width: 520px) { .stbl .hide-s { display: table-cell; } }
 .cutnote { font-size: 11px; color: var(--muted); text-align: center; padding: 8px; }
+.stbl td.tn em.cb { display: inline-block; min-width: 16px; padding: 1px 5px; border-radius: 6px; text-align: center; color: #fff; background: var(--accent); font-size: 10.5px; line-height: 1.4; }
+.legend em.cb { display: inline-block; min-width: 16px; padding: 1px 5px; border-radius: 6px; text-align: center; color: #fff; background: var(--accent); font-size: 10.5px; font-weight: 900; font-style: normal; line-height: 1.4; margin-right: 5px; }
+.stbl td.tn em.cbo, .legend em.cbo { background: var(--muted); }
+.stbl tr.out td.tn img { opacity: .45; }
+.stbl .bye { font-size: 10px; font-weight: 900; letter-spacing: .05em; color: var(--accent); border: 1px solid var(--accent); border-radius: 6px; padding: 0 5px; }
+.stbl tr.gh td { padding: 12px 14px 4px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-align: left; border-top: 0; }
+.stbl tr.gh.cut td { border-top: 2px dashed var(--accent); }
+.stbl tr.gh + tr.cut td { border-top: 1px solid var(--line); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 6px 14px 12px; font-size: 11.5px; color: var(--muted); }
+.conf > .legend { padding: 0 6px 6px; }
+details.elim { border-top: 1px solid var(--line); }
+details.elim summary { cursor: pointer; padding: 10px 14px; font-size: 12px; font-weight: 800; color: var(--muted); }
+.mus { background: var(--card); border: 1px solid var(--line); border-radius: 20px; margin-bottom: 14px; padding: 10px 14px; backdrop-filter: blur(18px); }
+.mus-h { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.mu { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 14px; font-weight: 700; flex-wrap: wrap; }
+.mu i { font-style: normal; color: var(--muted); font-weight: 600; font-size: 12px; }
+.mt { display: inline-flex; align-items: center; gap: 5px; } .mt img { width: 20px; height: 20px; object-fit: contain; } .mt b { color: var(--muted); font-size: 12px; }
 </style>
 </head>
 <body>
@@ -492,6 +509,9 @@ table.stbl { width: 100%; border-collapse: collapse; font-size: 14px; font-varia
 
   // ---------- standings & playoff picture ----------
   const STANDINGS_URL = "https://site.api.espn.com/apis/v2/sports/football/nfl/standings";
+  const STANDINGS_MAX_AGE = 10 * 60 * 1000;
+  // fallback wording, only used when the feed gives no description for a clinch letter
+  const CLINCH_TEXT = { "*": "Clinched first-round bye", z: "Clinched division", y: "Clinched wild card", x: "Clinched playoff spot", e: "Eliminated" };
   function parseStandings(data) {
     const confs = [];
     for (const c of (data && data.children) || []) {
@@ -503,12 +523,16 @@ table.stbl { width: 100%; border-collapse: collapse; font-size: 14px; font-varia
           const nv = (n) => { const x = st(n); return x && x.value != null ? Number(x.value) : 0; };
           const t = e.team || {};
           const rec = `${dv("wins") || nv("wins")}-${dv("losses") || nv("losses")}${nv("ties") ? "-" + nv("ties") : ""}`;
+          const cl = st("clincher");
+          const clinch = cl ? String(cl.displayValue || "").trim() : "";
           return {
             id: String(t.id || ""), name: t.shortDisplayName || t.displayName || t.name || "", abbr: t.abbreviation || "",
             logo: (t.logos && t.logos[0] && t.logos[0].href) || "",
             rec, pct: dv("winPercent"), pctv: nv("winPercent"), pf: dv("pointsFor"), pa: dv("pointsAgainst"),
             diff: dv("differential") || dv("pointDifferential"), diffv: nv("differential") || nv("pointDifferential"),
-            strk: dv("streak"), seed: nv("playoffSeed"), clinch: dv("clincher"),
+            strk: dv("streak"), seed: nv("playoffSeed"), clinch,
+            clinchText: clinch ? (cl.description || CLINCH_TEXT[clinch.toLowerCase()] || "") : "",
+            out: clinch.toLowerCase() === "e",
           };
         }),
       }));
@@ -517,48 +541,93 @@ table.stbl { width: 100%; border-collapse: collapse; font-size: 14px; font-varia
     return confs;
   }
   async function loadStandings(force) {
-    if (!force && state.standings && Date.now() - state.standingsAt < 600000) return;
+    if (state.standingsBusy) return;
+    if (!force && state.standings && Date.now() - state.standingsAt < STANDINGS_MAX_AGE) return;
+    state.standingsBusy = true;
     try {
-      const res = DEMO ? { ok: true, json: async () => DEMO_STANDINGS } : await fetch(STANDINGS_URL + "?level=3" + (state.year ? "&season=" + state.year : ""), { cache: "no-store" });
+      const res = DEMO ? { ok: true, json: async () => DEMO_STANDINGS } : await fetch(STANDINGS_URL + "?level=3" + (state.year ? "&season=" + state.year : "") + "&_cb=" + Date.now(), { cache: "no-store" });
       if (!res.ok) throw new Error("HTTP " + res.status);
-      state.standings = parseStandings(await res.json());
-      if (!state.standings.length) throw new Error("empty");
-    } catch (_) { state.standings = false; }
+      const parsed = parseStandings(await res.json());
+      if (!parsed.length) throw new Error("empty");
+      state.standings = parsed;
+    } catch (_) {
+      // keep the last good standings if a refresh fails
+      if (!state.standings) state.standings = false;
+    }
     state.standingsAt = Date.now();
+    state.standingsBusy = false;
     if (state.mode === "standings") renderStandings();
   }
+  // check every minute while the standings are on screen; loadStandings only fetches when the data is 10+ minutes old
+  setInterval(() => { if (state.mode === "standings" && !document.hidden && state.standings) loadStandings(); }, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && state.mode === "standings" && state.standings) loadStandings(); });
+
   const sortTeams = (a, b) => (a.seed && b.seed ? a.seed - b.seed : a.seed ? -1 : b.seed ? 1 : 0) || b.pctv - a.pctv || b.diffv - a.diffv;
   const diffCls = (d) => (String(d).startsWith("+") || Number(d) > 0 ? "pos" : String(d).startsWith("-") || Number(d) < 0 ? "neg" : "");
-  function stRow(t, i, opts = {}) {
-    return `<tr class="${opts.cut ? "cut" : ""} ${opts.out ? "out" : ""}"><td class="tn">${opts.seed ? `<span class="sd">${i + 1}</span>` : ""}${t.logo ? `<img src="${esc(t.logo)}" alt="">` : ""}<span>${esc(t.name)}</span>${t.clinch ? `<em>${esc(t.clinch)}</em>` : ""}</td>
+  const badge = (t) => (t.clinch ? `<em class="cb${t.out ? " cbo" : ""}" title="${esc(t.clinchText)}">${esc(t.clinch)}</em>` : "");
+  function stRow(t, opts = {}) {
+    const seedNo = opts.seedNo;
+    return `<tr class="${opts.cut ? "cut" : ""} ${t.out || opts.dim ? "out" : ""}"><td class="tn">${seedNo ? `<span class="sd">${seedNo}</span>` : ""}${t.logo ? `<img src="${esc(t.logo)}" alt="">` : ""}<span>${esc(t.name)}</span>${badge(t)}${opts.bye ? `<span class="bye">BYE</span>` : ""}</td>
       <td>${esc(t.rec)}</td><td class="hide-s">${esc(t.pct)}</td><td class="hide-s">${esc(t.pf)}</td><td class="hide-s">${esc(t.pa)}</td><td class="${diffCls(t.diff)}">${esc(t.diff)}</td><td>${esc(t.strk)}</td></tr>`;
   }
   const stHead = `<tr><th>Team</th><th>W-L</th><th class="hide-s">PCT</th><th class="hide-s">PF</th><th class="hide-s">PA</th><th>DIFF</th><th>STRK</th></tr>`;
+  function legend(teams) {
+    const seen = new Map();
+    for (const t of teams) if (t.clinch && !seen.has(t.clinch)) seen.set(t.clinch, t.clinchText);
+    if (!seen.size) return "";
+    const order = ["*", "z", "y", "x", "e"];
+    const items = [...seen].sort((a, b) => (order.indexOf(a[0].toLowerCase()) + 1 || 9) - (order.indexOf(b[0].toLowerCase()) + 1 || 9));
+    return `<div class="legend">${items.map(([k, v]) => `<span><em class="cb${k.toLowerCase() === "e" ? " cbo" : ""}">${esc(k)}</em>${esc(v || k)}</span>`).join("")}</div>`;
+  }
+  // rank one conference: real seeds when the feed has them, otherwise division leaders first, then the best remaining records
+  function rankConf(c) {
+    const all = c.divs.flatMap((d) => d.teams);
+    if (all.filter((t) => t.seed).length >= 7) return { ranked: [...all].sort(sortTeams), seeded: true };
+    const leaders = c.divs.map((d) => [...d.teams].sort(sortTeams)[0]).filter(Boolean).sort(sortTeams);
+    const rest = all.filter((t) => !leaders.includes(t)).sort(sortTeams);
+    return { ranked: [...leaders, ...rest], seeded: false };
+  }
+  function matchups(ranked) {
+    const s = (n) => ranked[n - 1];
+    if (ranked.length < 7) return "";
+    const tm = (t, n) => `<span class="mt">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : ""}<b>${n}</b> ${esc(t.abbr || t.name)}</span>`;
+    const pair = (lo, hi) => `<div class="mu">${tm(s(lo), lo)}<i>at</i>${tm(s(hi), hi)}</div>`;
+    return `<div class="mus"><div class="mus-h">If the season ended today</div><div class="mu">${tm(s(1), 1)}<i>first-round bye</i></div>${pair(7, 2)}${pair(6, 3)}${pair(5, 4)}</div>`;
+  }
+  function pictureConf(c) {
+    const { ranked, seeded } = rankConf(c);
+    const no = (t, i) => (seeded && t.seed ? t.seed : i + 1);
+    const leaders = ranked.slice(0, 4), wild = ranked.slice(4, 7);
+    const hunt = ranked.slice(7).filter((t) => !t.out), gone = ranked.slice(7).filter((t) => t.out);
+    const grp = (title, rows, cls = "") => rows.length ? `<tr class="gh${cls}"><td colspan="7">${title}</td></tr>` + rows.join("") : "";
+    let rows = "";
+    rows += grp("Division leaders", leaders.map((t, i) => stRow(t, { seedNo: no(t, i), bye: i === 0 })));
+    rows += grp("Wild cards", wild.map((t, i) => stRow(t, { seedNo: no(t, i + 4) })));
+    rows += grp("In the hunt", hunt.map((t, i) => stRow(t, { seedNo: no(t, i + 7), cut: i === 0 })), hunt.length ? " cut" : "");
+    let table = `<table class="stbl">${stHead}${rows}</table>`;
+    const elim = gone.length ? `<details class="elim"><summary>Eliminated (${gone.length})</summary><table class="stbl">${gone.map((t) => stRow(t)).join("")}</table></details>` : "";
+    return `<section class="conf"><h2>${esc(c.full || c.name)}</h2>${matchups(ranked)}<div class="div">${table}${elim}<div class="cutnote">Top 7 make the playoffs. The dashed line is the cut.</div>${legend(ranked)}</div></section>`;
+  }
   function renderStandings() {
     const el = $("list");
     $("weekLabel").textContent = "Standings" + (state.year ? " \u00B7 " + state.year : "");
     $("prev").disabled = true;
     if (state.standings == null) { el.innerHTML = `<div class="note">Loading standings\u2026</div>`; loadStandings(); return; }
-    if (state.standings === false) { el.innerHTML = `<div class="note">Couldn't load standings right now. Try again in a minute.</div>`; loadStandings(true); return; }
-    const view = state.stView || "div";
-    const tabs = `<div class="stab"><button data-sv="div" class="${view === "div" ? "on" : ""}">Divisions</button><button data-sv="seed" class="${view === "seed" ? "on" : ""}">Playoff picture</button></div>`;
+    if (state.standings === false) {
+      el.innerHTML = `<div class="note">Couldn't load standings right now.<br><button id="stRetry">Try again</button></div>`;
+      $("stRetry").onclick = () => { state.standings = null; renderStandings(); };
+      return;
+    }
+    if (Date.now() - state.standingsAt >= STANDINGS_MAX_AGE) loadStandings();
+    const view = state.stView || "seed";
+    const tabs = `<div class="stab"><button data-sv="seed" class="${view === "seed" ? "on" : ""}">Playoff picture</button><button data-sv="div" class="${view === "div" ? "on" : ""}">Divisions</button></div>`;
     let body = "";
     for (const c of state.standings) {
       if (view === "div") {
-        body += `<section class="conf"><h2>${esc(c.full || c.name)}</h2>` + c.divs.map((d) => `<div class="div"><h3>${esc(d.name)}</h3><table class="stbl">${stHead}${[...d.teams].sort(sortTeams).map((t, i) => stRow(t, i)).join("")}</table></div>`).join("") + `</section>`;
-      } else {
         const all = c.divs.flatMap((d) => d.teams);
-        const hasSeeds = all.filter((t) => t.seed).length >= 7;
-        let ranked;
-        if (hasSeeds) ranked = [...all].sort(sortTeams);
-        else {
-          // no seed data: division leaders first, then the best remaining records
-          const leaders = c.divs.map((d) => [...d.teams].sort(sortTeams)[0]).filter(Boolean).sort(sortTeams);
-          const rest = all.filter((t) => !leaders.includes(t)).sort(sortTeams);
-          ranked = [...leaders, ...rest];
-        }
-        const rows = ranked.map((t, i) => stRow(t, i, { seed: i < 7, cut: i === 7, out: i >= 7 })).join("");
-        body += `<section class="conf"><h2>${esc(c.full || c.name)}</h2><div class="div"><table class="stbl">${stHead}${rows}</table><div class="cutnote">Top 7 make the playoffs. The dashed line is the cut.</div></div></section>`;
+        body += `<section class="conf"><h2>${esc(c.full || c.name)}</h2>` + c.divs.map((d) => `<div class="div"><h3>${esc(d.name)}</h3><table class="stbl">${stHead}${[...d.teams].sort(sortTeams).map((t) => stRow(t)).join("")}</table></div>`).join("") + legend(all) + `</section>`;
+      } else {
+        body += pictureConf(c);
       }
     }
     el.innerHTML = tabs + `<div class="confs">${body}</div>`;
@@ -849,7 +918,7 @@ table.stbl { width: 100%; border-collapse: collapse; font-size: 14px; font-varia
       { name: "winPercent", value: w / (w + l), displayValue: (w / (w + l)).toFixed(3).replace(/^0/, "") },
       { name: "pointsFor", value: pf, displayValue: String(pf) }, { name: "pointsAgainst", value: pa, displayValue: String(pa) },
       { name: "differential", value: pf - pa, displayValue: (pf - pa > 0 ? "+" : "") + (pf - pa) }, { name: "streak", value: 1, displayValue: k },
-      { name: "playoffSeed", value: seed, displayValue: String(seed) }, ...(seed && seed <= 4 ? [{ name: "clincher", value: 1, displayValue: "x" }] : []) ] });
+      { name: "playoffSeed", value: seed, displayValue: String(seed) }, ...(seed && seed <= 4 ? [{ name: "clincher", value: 1, displayValue: "z", description: "Clinched Division" }] : w <= 2 ? [{ name: "clincher", value: 0, displayValue: "e", description: "Eliminated from Playoff Contention" }] : []) ] });
     const div = (name, rows) => ({ name, standings: { entries: rows } });
     return { children: [
       { name: "American Football Conference", abbreviation: "AFC", children: [
