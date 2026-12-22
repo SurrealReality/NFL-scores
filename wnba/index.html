@@ -39,6 +39,9 @@ header.top h1 small { display: block; font-size: 12px; font-weight: 600; color: 
 .nav { display: flex; gap: 6px; }
 .nav button { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--chip); font-size: 18px; cursor: pointer; }
 .nav button:disabled { opacity: .35; cursor: default; }
+.nav .cal { position: relative; flex: none; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--chip); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.nav .cal svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.nav .cal input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; border: 0; padding: 0; }
 .nav button.now { width: auto; padding: 0 14px; border-radius: 19px; font-size: 13px; font-weight: 700; }
 
 .layout { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; display: grid; gap: 18px; grid-template-columns: 1fr; }
@@ -368,6 +371,7 @@ header.top .sports a { padding: 7px 12px; }
   .nav { gap: 4px; }
   .nav button { width: 34px; height: 34px; font-size: 17px; }
   .nav button.now { padding: 0 11px; }
+  .nav .cal { width: 34px; height: 34px; }
   .nav .now .l { display: none; } .nav .now .s { display: inline; }
 }
 </style>
@@ -381,6 +385,7 @@ header.top .sports a { padding: 7px 12px; }
     <button id="prev" aria-label="Previous game day">&#8249;</button>
     <button id="now" class="now" aria-label="Today's games">Today</button>
     <button id="next" aria-label="Next game day">&#8250;</button>
+    <label class="cal" aria-label="Pick a date"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v16H3zM3 10h18M8 3v4M16 3v4"/></svg><input type="date" id="dayPick" aria-label="Pick a date"></label>
   </div>
 </header>
 
@@ -938,6 +943,7 @@ header.top .sports a { padding: 7px 12px; }
   function renderList() {
     if (state.mode === "standings") { renderStandings(); renderDetail(); return; }
     $("weekLabel").textContent = weekLabel();
+    syncDayPick();
     $("prev").disabled = false;
     const el = $("list");
     if (!state.games.length) { el.innerHTML = `<div class="note">No games on this day.<br><small>Use the arrows to find the next game day.</small></div>`; renderDetail(); return; }
@@ -1232,6 +1238,15 @@ header.top .sports a { padding: 7px 12px; }
       schedule();
     }, live ? 20000 : soon ? 45000 : 5 * 60 * 1000);
   }
+  // the calendar button: pick any date to jump straight to that day's games
+  const isoOf = (s) => s.slice(0, 4) + "-" + s.slice(4, 6) + "-" + s.slice(6, 8);
+  function syncDayPick() {
+    const el = $("dayPick"); if (!el) return;
+    const cal = state.calendar || [], day = state.viewing && state.viewing.day;
+    if (cal.length && day) { el.min = isoOf(cal[0] < day ? cal[0] : day); el.max = isoOf(cal[cal.length - 1] > day ? cal[cal.length - 1] : day); }
+    if (day) el.value = isoOf(day);
+  }
+  $("dayPick").addEventListener("change", (e) => { const v = e.target.value; if (v) go({ day: v.replace(/-/g, "") }); });
   $("prev").onclick = () => step(-1);
   $("next").onclick = () => step(1);
   $("now").onclick = () => go({});
