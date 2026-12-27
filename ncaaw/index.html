@@ -404,7 +404,7 @@ header.top .sports a { padding: 7px 12px; }
   <button data-mode="split">Split</button>
   <button data-mode="cards"><span class="l">Multi-column cards</span><span class="s">Cards</span></button>
   <button data-mode="matrix"><span class="l">Stat matrix</span><span class="s">Matrix</span></button>
-  <button data-mode="standings"><span class="l">Top 25 rankings</span><span class="s">Rankings</span></button>
+  <button data-mode="standings"><span class="l">Rankings &amp; bracket</span><span class="s">Bracket</span></button>
   <button class="favb" id="favBtn" aria-label="Pick your team"></button>
 </div>
 <div class="sheet" id="favSheet" role="dialog" aria-modal="true" aria-label="Pick your team"><div class="sheet-in" id="favIn"></div></div>
@@ -756,9 +756,10 @@ header.top .sports a { padding: 7px 12px; }
     state.teamsBusy = false;
     renderFavSheet();
   }
-  const curView = () => "rank";
+  const defaultView = () => (state.current && state.current.seasontype === 3 ? "bracket" : "rank");
+  const curView = () => state.stView || defaultView();
   // rankings change weekly, so a slow check while this view is on screen is plenty
-  setInterval(() => { if (state.mode === "standings" && !document.hidden && state.standings) loadStandings(); }, 60000);
+  setInterval(() => { if (state.mode === "standings" && !document.hidden && state.standings) { loadStandings(); if (curView() === "bracket") loadBracket(); } }, 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && state.mode === "standings" && state.standings) loadStandings(); });
   const rankOf = (id) => {
     for (const p of state.rankings || []) { const r = p.ranks.find((x) => x.id === id); if (r) return { rank: r.rank, poll: p.short, rec: r.rec }; }
@@ -781,11 +782,81 @@ header.top .sports a { padding: 7px 12px; }
       <td>${esc(r.rec)}</td><td>${mv(r)}</td>${votes ? `<td class="hide-s">${r.pts ? Math.round(r.pts) + (r.fpv ? ` (${r.fpv})` : "") : ""}</td>` : ""}</tr>`).join("");
     return `${tabs}<div class="div rk-t"><h3>${esc(p.name)}${p.when ? " \u00B7 " + esc(p.when) : ""}</h3><table class="stbl"><tr><th>Team</th><th>W-L</th><th>MOVE</th>${votes ? `<th class="hide-s">PTS</th>` : ""}</tr>${rows}</table></div>`;
   }
-  async function loadBracket() {}
+  // ---------- NCAA tournament bracket ----------
+  // ESPN returns the whole tournament for a year in one request; the seed is each team's curated rank.
+  const ROUND_NAMES = ["First Four", "First round", "Second round", "Sweet 16", "Elite 8", "Final Four", "National championship"];
+  function roundOf(note) {
+    const t = String(note || "").replace(/^NCAA (Men's|Women's) Basketball Championship - /i, "");
+    const parts = t.split(" - ");
+    const last = parts[parts.length - 1].toLowerCase();
+    const round = ["first four", "1st round", "2nd round", "sweet 16", "elite 8", "final four", "national championship"].indexOf(last);
+    let region = parts.length > 1 ? parts[0] : "";
+    region = region.replace(/ Region$/i, "").replace(/^Regional (\d) in (.+)$/i, "Regional $1 \u00B7 $2");
+    return { round, region };
+  }
+  async function loadBracket() {
+    if (state.bracketBusy) return;
+    const live = (state.poGames || []).some((g) => g.state === "in");
+    if (state.poGames && state.bracketAt && Date.now() - state.bracketAt < (live ? 30000 : 5 * 60 * 1000)) return;
+    state.bracketBusy = true;
+    try {
+      let events = [];
+      const yr = state.year || new Date().getFullYear();
+      // before this season's tournament is set, show the most recent one
+      for (const y of DEMO ? [0] : [yr, yr - 1]) {
+        const res = DEMO ? { ok: true, json: async () => DEMO_BRACKET } : await fetch(BASE + "?dates=" + y + "&groups=100&limit=500&_cb=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        events = ((await res.json()).events || []).filter((e) => /NCAA .*Championship/i.test((((e.competitions || [])[0] || {}).notes || [{}])[0].headline || ""));
+        if (events.length) { state.bracketYear = y; break; }
+      }
+      state.poGames = events.map(parseGame).filter(Boolean).sort((a, b) => a.date - b.date);
+    } catch (_) { if (!state.poGames) state.poGames = []; }
+    state.bracketAt = Date.now();
+    state.bracketBusy = false;
+    if (state.mode === "standings" && curView() === "bracket") { renderStandings(); renderDetail(); }
+  }
+  function bxGame(g) {
+    const done = g.state === "post";
+    const row = (t) => `<div class="bx-t${isFav(t.id) ? " fv" : ""}${done && !t.winner ? " lo" : ""}"><b>${t.rank || ""}</b>${t.logo ? `<img src="${esc(t.logo)}" alt="">` : ""}<span>${esc(t.short || t.name)}</span><em>${g.state === "pre" ? "" : esc(t.score ?? "")}</em></div>`;
+    const foot = g.state === "in" ? `<div class="bx-f live">${esc(g.detail)}</div>`
+      : done ? `<div class="bx-f">${esc(g.detail || "Final")}</div>`
+      : `<div class="bx-f">${esc(timeFmt.format(g.date))}${g.network ? " \u00B7 " + esc(g.network) : ""}</div>`;
+    return `<div class="bx${hasFav(g) ? " fav" : ""}" data-id="${esc(g.id)}" role="button" tabindex="0">${row(g.away)}${row(g.home)}${foot}</div>`;
+  }
+  // top-seed order of a regional's first round: 1v16, 8v9, 5v12, 4v13, 6v11, 3v14, 7v10, 2v15
+  const SEED_ORDER = [1, 16, 8, 9, 5, 12, 4, 13, 6, 11, 3, 14, 7, 10, 2, 15];
+  const slotOf = (g) => Math.min(...[g.away, g.home].map((t) => { const i = SEED_ORDER.indexOf(Number(t.rank) || 0); return i < 0 ? 99 : Math.floor(i / 2); }));
+  function renderBracket() {
+    if (!state.poGames) { loadBracket(); return `<div class="note">Loading the bracket\u2026</div>`; }
+    loadBracket(); // refreshes only when stale
+    const info = state.poGames.map((g) => ({ g, ...roundOf(g.note) })).filter((x) => x.round >= 0);
+    if (!info.length) return `<div class="note">The NCAA tournament bracket will show up here when it's set, on Selection Sunday in March.</div>`;
+    const regions = [...new Set(info.filter((x) => x.round <= 4 && x.region).map((x) => x.region))].sort();
+    const hasFinal = info.some((x) => x.round >= 5);
+    const views = [...regions, ...(hasFinal ? ["Final Four"] : [])];
+    const started = (x) => x.g.state !== "pre";
+    let sel = state.region && views.includes(state.region) ? state.region : (info.some((x) => x.round >= 5 && started(x)) ? "Final Four" : views[0]);
+    const tabs = `<div class="stab regions">${views.map((v) => `<button data-region="${esc(v)}" class="${v === sel ? "on" : ""}">${esc(v)}</button>`).join("")}</div>`;
+    const section = (title, games) => games.length ? `<div class="bx-r"><h3>${esc(title)}</h3>${games.map(bxGame).join("")}</div>` : "";
+    let body = "";
+    if (sel === "Final Four") {
+      body = section("Final Four", info.filter((x) => x.round === 5).map((x) => x.g)) + section("National championship", info.filter((x) => x.round === 6).map((x) => x.g));
+    } else {
+      const inR = info.filter((x) => x.region === sel);
+      for (let r = 0; r <= 4; r++) {
+        const games = inR.filter((x) => x.round === r).map((x) => x.g);
+        if (r > 0) games.sort((a, b) => slotOf(a) - slotOf(b) || a.date - b.date);
+        body += section(ROUND_NAMES[r], games);
+      }
+    }
+    const year = new Date(info[0].g.date).getFullYear(), allDone = info.every((x) => x.g.state === "post");
+    const yr = `<div class="cutnote" style="margin-top:0">${year} NCAA tournament${allDone ? " \u00B7 final results. The new bracket appears once it's set in March." : ""}</div>`;
+    return `${yr}${tabs}<div class="confs"><section class="conf">${body}</section></div><div class="cutnote">The number beside each team is its tournament seed. Tap a game for the full panel.</div>`;
+  }
 
   function renderStandings() {
     const el = $("list");
-    $("weekLabel").textContent = "Rankings";
+    $("weekLabel").textContent = "Rankings & bracket";
     $("prev").disabled = true;
     if (state.standings == null) { el.innerHTML = `<div class="note">Loading rankings\u2026</div>`; loadStandings(); return; }
     if (state.standings === false) {
@@ -794,9 +865,13 @@ header.top .sports a { padding: 7px 12px; }
       return;
     }
     if (Date.now() - state.standingsAt >= STANDINGS_MAX_AGE) loadStandings();
-    el.innerHTML = favCard() + renderRankings();
+    const view = curView();
+    const tabs = `<div class="stab"><button data-sv="rank" class="${view === "rank" ? "on" : ""}">Rankings</button><button data-sv="bracket" class="${view === "bracket" ? "on" : ""}">NCAA tournament</button></div>`;
+    if (view === "bracket") { el.innerHTML = tabs + favCard() + renderBracket(); return; }
+    el.innerHTML = tabs + favCard() + renderRankings();
   }
   $("list").addEventListener("click", (e) => {
+    const rg = e.target.closest("[data-region]"); if (rg) { state.region = rg.dataset.region; renderStandings(); return; }
     const pb = e.target.closest("[data-poll]"); if (pb) { state.poll = Number(pb.dataset.poll); renderStandings(); return; }
     const sc = e.target.closest("[data-scope]"); if (sc) { scope = sc.dataset.scope; try { localStorage.setItem("ncaawScope", scope); } catch (_) {} renderList(); }
   });
@@ -1128,6 +1203,7 @@ header.top .sports a { padding: 7px 12px; }
   $("now").onclick = () => go({});
   document.addEventListener("visibilitychange", () => { if (!document.hidden && !DEMO) go(onToday() ? {} : state.viewing); });
 
+  const DEMO_BRACKET = { events: [] };
   const DEMO_RANKINGS = { rankings: [
     { name: "AP Top 25", shortName: "AP Poll", type: "ap", occurrence: { displayValue: "Week 7" }, ranks: [["1", "Duke", "9-0"], ["2", "Kansas", "8-1"], ["3", "Gonzaga", "8-1"]].map(([id, nk, rec], i) => ({ current: i + 1, previous: i + 2 > 3 ? 1 : i + 2, points: 1500 - i * 40, firstPlaceVotes: 30 - i * 10, recordSummary: rec, team: { id, nickname: nk, logos: [] } })) } ] };
   const DEMO_TEAMS = { sports: [{ leagues: [{ teams: ["Duke", "Kansas", "Gonzaga", "Houston", "Purdue"].map((n, i) => ({ team: { id: String(i + 1), location: n, abbreviation: n.slice(0, 3).toUpperCase(), isActive: true, logos: [] } })) }] }] };
