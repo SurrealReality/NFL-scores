@@ -421,10 +421,11 @@ header.top .sports a { padding: 7px 12px; }
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   // favorite team, saved on this device (kept apart from the other sports' pages)
-  let fav = null; try { fav = JSON.parse(localStorage.getItem("nbaFav") || "null"); } catch (_) {}
-  const isFav = (id) => !!fav && fav.id === String(id);
+  // favorite teams: any number, saved on this device (an older single favorite is carried over)
+  let favs = []; try { const s = JSON.parse(localStorage.getItem("nbaFav") || "null"); favs = Array.isArray(s) ? s : s ? [s] : []; } catch (_) {}
+  const isFav = (id) => favs.some((f) => f.id === String(id));
   const hasFav = (g) => !!g && !!(isFav(g.away.id) || isFav(g.home.id));
-  const favFirst = (games) => { const i = games.findIndex(hasFav); return i < 0 ? games : [games[i], ...games.slice(0, i), ...games.slice(i + 1)]; };
+  const favFirst = (games) => [...games.filter(hasFav), ...games.filter((g) => !hasFav(g))];
   const FSTAR = `<i class="fs" aria-label="Your team">\u2605</i>`;
   const hex = (h, fallback) => (h && /^[0-9a-f]{6}$/i.test(h) ? "#" + h : fallback);
   const num = (v) => {
@@ -798,13 +799,13 @@ header.top .sports a { padding: 7px 12px; }
   }
   const confOrder = () => {
     const list = state.standings || [];
-    const i = fav ? list.findIndex((c) => c.divs.some((d) => d.teams.some((t) => isFav(t.id)))) : -1;
+    const i = favs.length ? list.findIndex((c) => c.divs.some((d) => d.teams.some((t) => isFav(t.id)))) : -1;
     return i > 0 ? [list[i], ...list.filter((_, j) => j !== i)] : list;
   };
   // a one-line summary of the favorite team at the top of the standings
-  function favCard() {
-    if (!fav || !state.standings) return "";
-    const s = seedMap()[fav.id]; if (!s) return "";
+  function favCardFor(f) {
+    if (!f || !state.standings) return "";
+    const s = seedMap()[f.id]; if (!s) return "";
     const t = s.team, r = s.pic.ranked;
     const tenth = r[9];
     const behind = tenth && s.seed > 10 ? (t.w - t.l === tenth.w - tenth.l ? "Level with the 10th seed" : ((tenth.w - tenth.l) - (t.w - t.l)) / 2 + " games back of the play-in") : "";
@@ -812,6 +813,7 @@ header.top .sports a { padding: 7px 12px; }
     const bits = [t.rec, `${ordinal(s.seed)} in the ${s.conf}`, where, t.clinch && !t.out ? t.clinchText : ""].filter(Boolean);
     return `<div class="favcard">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : ""}<div><b>${FSTAR} ${esc(t.name)}</b><span>${esc(bits.join(" \u00B7 "))}</span></div></div>`;
   }
+  function favCard() { return favs.map(favCardFor).join(""); }
 
   // ---------- playoff bracket (best-of-7 series) ----------
   const playoffRange = () => {
@@ -978,10 +980,10 @@ header.top .sports a { padding: 7px 12px; }
     if (!state.games.length) { el.innerHTML = `<div class="note">No games on this day.<br><small>Use the arrows to find the next game day.</small></div>`; renderDetail(); return; }
     if (state.mode === "matrix") { renderMatrix(); renderDetail(); return; }
     let html = "", lastDay = "";
-    const fg = state.games.find(hasFav);
-    if (fg) html += `<div class="day">Your team</div>` + card(fg);
+    const fgs = state.games.filter(hasFav);
+    if (fgs.length) html += `<div class="day">${favs.length > 1 ? "Your teams" : "Your team"}</div>` + fgs.map((g) => card(g)).join("");
     for (const g of state.games) {
-      if (g === fg) continue;
+      if (fgs.includes(g)) continue;
       const d = dayFmt.format(g.date);
       if (d !== lastDay) { html += `<div class="day">${esc(d)}</div>`; lastDay = d; }
       html += card(g);
@@ -1184,15 +1186,16 @@ header.top .sports a { padding: 7px 12px; }
   const STAR = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS.star}"/></svg>`;
   function renderFavBtn() {
     const b = $("favBtn");
-    b.classList.toggle("set", !!fav);
-    b.innerHTML = STAR + (fav && fav.logo ? `<img src="${esc(fav.logo)}" alt="">` : "") + `<span class="fn">${fav ? esc(fav.name) : "My team"}</span>`;
-    b.setAttribute("aria-label", fav ? "Your team: " + fav.name + ". Tap to change" : "Pick your team");
+    b.classList.toggle("set", favs.length > 0);
+    const one = favs.length === 1 ? favs[0] : null;
+    b.innerHTML = STAR + (one && one.logo ? `<img src="${esc(one.logo)}" alt="">` : "") + `<span class="fn">${one ? esc(one.name) : favs.length ? favs.length + " teams" : "My teams"}</span>`;
+    b.setAttribute("aria-label", favs.length ? "Your teams: " + favs.map((f) => f.name).join(", ") + ". Tap to change" : "Pick your teams");
   }
   const favOpen = () => $("favSheet").classList.contains("open");
   function renderFavSheet() {
     if (!favOpen()) return;
-    const head = `<div class="sheet-h"><h2>Your team</h2>${fav ? `<button data-fav="">Clear</button>` : ""}<button id="favDone">Done</button></div>
-      <div class="sheet-sub">Your team's game goes to the top of each day, and it's highlighted in the standings and bracket. Saved on this device.</div>`;
+    const head = `<div class="sheet-h"><h2>Your teams</h2>${favs.length ? `<button data-fav="">Clear all</button>` : ""}<button id="favDone">Done</button></div>
+      <div class="sheet-sub">Pick as many teams as you like. Their games go to the top of each day and are highlighted in the standings and bracket. Tap a team again to remove it. Saved on this device.</div>`;
     let body;
     if (state.standings == null) body = `<div class="note">Loading teams\u2026</div>`;
     else if (state.standings === false) body = `<div class="note">Couldn't load the teams right now.<br><button id="favRetry">Try again</button></div>`;
@@ -1203,11 +1206,15 @@ header.top .sports a { padding: 7px 12px; }
   function openFav() { $("favSheet").classList.add("open"); renderFavSheet(); if (!state.standings) loadStandings(); }
   function closeFav() { $("favSheet").classList.remove("open"); }
   function setFav(id) {
-    let t = null;
-    for (const c of state.standings || []) for (const d of c.divs) for (const x of d.teams) if (x.id === id) t = x;
-    fav = t ? { id: t.id, name: t.name, abbr: t.abbr, logo: t.logo } : null;
-    try { if (fav) localStorage.setItem("nbaFav", JSON.stringify(fav)); else localStorage.removeItem("nbaFav"); } catch (_) {}
-    renderFavBtn();
+    if (!id) favs = [];
+    else if (favs.some((f) => f.id === id)) favs = favs.filter((f) => f.id !== id);
+    else {
+      let t = null;
+      for (const c of state.standings || []) for (const d of c.divs) for (const x of d.teams) if (x.id === id) t = x;
+      if (t) favs = [...favs, { id: t.id, name: t.name, abbr: t.abbr, logo: t.logo }];
+    }
+    try { if (favs.length) localStorage.setItem("nbaFav", JSON.stringify(favs)); else localStorage.removeItem("nbaFav"); } catch (_) {}
+    renderFavBtn(); renderFavSheet();
     if (state.viewing || state.mode === "standings") renderList();
   }
   $("favBtn").onclick = openFav;
@@ -1215,7 +1222,7 @@ header.top .sports a { padding: 7px 12px; }
     if (e.target === $("favSheet") || e.target.closest("#favDone")) return closeFav();
     if (e.target.closest("#favRetry")) { state.standings = null; loadStandings(); renderFavSheet(); return; }
     const b = e.target.closest("[data-fav]"); if (!b) return;
-    setFav(b.dataset.fav); closeFav();
+    setFav(b.dataset.fav);
   });
   renderFavBtn();
 
