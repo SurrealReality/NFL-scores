@@ -14,6 +14,7 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="../sports.css">
 <link rel="stylesheet" href="../player.css?v=4">
+<link rel="stylesheet" href="../playbyplay.css?v=1">
 <title>NHL Scores</title>
 <style>
 :root {
@@ -1227,6 +1228,7 @@ table.bxt { border-collapse: separate; border-spacing: 0; width: 100%; font-size
       ${g.state !== "pre" ? periodTable(g) : ""}
       ${stats}${leaders}${g.state === "pre" ? "" : boxScoreBlock(g, sum)}${note}
       ${g.state !== "pre" ? scoringBlock(g, sum) : ""}
+      ${window.PBP ? PBP.block(g, sum) : ""}
       ${sh("pin", "Game info")}<div class="chips">${chips.map(([i, t]) => `<span class="chip">${ico(i)}${esc(t)}</span>`).join("")}</div>`;
     if (!wasOpen) void el.offsetHeight; // let the full-screen panel slide in
     el.classList.add("open");
@@ -1235,6 +1237,7 @@ table.bxt { border-collapse: separate; border-spacing: 0; width: 100%; font-size
     $("back").onclick = () => { state.selected = null; renderList(); };
     el.querySelectorAll(".more").forEach((b) => { b.onclick = () => { const k = b.dataset.k; state.open[k] = !state.open[k]; renderDetail(); }; });
     el.querySelectorAll("[data-box]").forEach((b) => { b.onclick = () => { (state.boxSide ||= {})[g.id] = b.dataset.box; renderDetail(); }; });
+    if (window.PBP) PBP.redraw = renderDetail;
     loadSummary(g);
   }
 
@@ -1443,5 +1446,6 @@ table.bxt { border-collapse: separate; border-spacing: 0; width: 100%; font-size
 })();
 </script>
 <script src="../player.js?v=4" data-sport="hockey/nhl" defer></script>
+<script src="../playbyplay.js?v=1" data-kind="hockey" defer></script>
 </body>
 </html>

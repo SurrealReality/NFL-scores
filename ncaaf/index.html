@@ -14,6 +14,7 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="../sports.css">
 <link rel="stylesheet" href="../player.css?v=4">
+<link rel="stylesheet" href="../playbyplay.css?v=1">
 <title>College Football Scores</title>
 <style>
 :root {
@@ -1117,6 +1118,7 @@ body.m-standings .confs { grid-template-columns: minmax(0, 1fr); }
       ${g.state !== "pre" ? quarterTable(g) : ""}
       ${stats}${leaders}${note}
       ${g.state !== "pre" ? scoringBlock(g, sum) : ""}
+      ${window.PBP ? PBP.block(g, sum) : ""}
       ${sh("pin", "Game info")}<div class="chips">${chips.map(([i, t]) => `<span class="chip">${ico(i)}${esc(t)}</span>`).join("")}</div>`;
     if (!wasOpen) void el.offsetHeight; // let the full-screen panel slide in
     el.classList.add("open");
@@ -1124,6 +1126,7 @@ body.m-standings .confs { grid-template-columns: minmax(0, 1fr); }
     state.shownDetail = g.id;
     $("back").onclick = () => { state.selected = null; renderList(); };
     el.querySelectorAll(".more").forEach((b) => { b.onclick = () => { const k = b.dataset.k; state.open[k] = !state.open[k]; renderDetail(); }; });
+    if (window.PBP) PBP.redraw = renderDetail;
     loadSummary(g);
   }
 
@@ -1309,5 +1312,6 @@ body.m-standings .confs { grid-template-columns: minmax(0, 1fr); }
 })();
 </script>
 <script src="../player.js?v=4" data-sport="football/college-football" defer></script>
+<script src="../playbyplay.js?v=1" data-kind="football" defer></script>
 </body>
 </html>

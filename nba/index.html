@@ -14,6 +14,7 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="../sports.css">
 <link rel="stylesheet" href="../player.css?v=4">
+<link rel="stylesheet" href="../playbyplay.css?v=1">
 <title>NBA Scores</title>
 <style>
 :root {
@@ -1149,6 +1150,7 @@ header.top .sports a { padding: 7px 12px; }
       ${s ? `<div class="sub" style="text-align:center;margin-top:8px">${esc(s)}</div>` : ""}
       ${g.state !== "pre" ? periodTable(g) : ""}
       ${stats}${leaders}${note}
+      ${window.PBP ? PBP.block(g, sum) : ""}
       ${sh("pin", "Game info")}<div class="chips">${chips.map(([i, t]) => `<span class="chip">${ico(i)}${esc(t)}</span>`).join("")}</div>`;
     if (!wasOpen) void el.offsetHeight; // let the full-screen panel slide in
     el.classList.add("open");
@@ -1156,6 +1158,7 @@ header.top .sports a { padding: 7px 12px; }
     state.shownDetail = g.id;
     $("back").onclick = () => { state.selected = null; renderList(); };
     el.querySelectorAll(".more").forEach((b) => { b.onclick = () => { const k = b.dataset.k; state.open[k] = !state.open[k]; renderDetail(); }; });
+    if (window.PBP) PBP.redraw = renderDetail;
     loadSummary(g);
   }
 
@@ -1351,5 +1354,6 @@ header.top .sports a { padding: 7px 12px; }
 })();
 </script>
 <script src="../player.js?v=4" data-sport="basketball/nba" defer></script>
+<script src="../playbyplay.js?v=1" data-kind="basketball" defer></script>
 </body>
 </html>
