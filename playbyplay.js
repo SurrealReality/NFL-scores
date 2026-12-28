@@ -33,13 +33,11 @@
     return [g.away, g.home].find((t) => t.id === id) || [g.away, g.home].find((t) => abbr && t.abbr === abbr) || null;
   }
 
-  function block(g, sum) {
-    if (g.state === "pre") return "";
+  function plays(g, sum, v) {
     const head = `<div class="sh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Play-by-play</span></div>`;
     if (sum === null) return head + `<div class="sub">Loading plays\u2026</div>`;
     const data = collect(sum);
     if (!data) return sum === false ? "" : head + `<div class="sub">Play-by-play isn't available for this game yet.</div>`;
-    const v = views[g.id] || (views[g.id] = { open: false, period: null, scoring: false });
     const periods = [...new Set(data.plays.map(({ p }) => num(p)))].sort((a, b) => a - b);
     const names = Object.fromEntries(data.plays.map(({ p }) => [num(p), label(p)]));
     if (v.period !== 0 && !periods.includes(v.period)) v.period = g.state === "in" ? periods[periods.length - 1] : periods[0];
@@ -68,11 +66,40 @@
     return head + `<div class="pb">${tabs}${opts}<div class="pb-list">${html}</div></div>`;
   }
 
+  // highlight clips that ESPN attaches to the game: a thumbnail list, tap to play right in the panel
+  const clock = (n) => { n = Number(n) || 0; return Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0"); };
+  const srcOf = (c) => { const s = c.links && c.links.source; return (s && ((s.HD && s.HD.href) || s.href)) || ""; };
+  function highlights(g, sum, v) {
+    const clips = ((sum && sum.videos) || []).filter((c) => c && c.headline && (srcOf(c) || (c.links && c.links.web))).slice();
+    if (!clips.length) return "";
+    // full-game recaps first, then ESPN's order
+    clips.sort((a, b) => (/highlights|recap/i.test(b.headline) ? 1 : 0) - (/highlights|recap/i.test(a.headline) ? 1 : 0));
+    const shown = v.hlAll ? clips : clips.slice(0, 4);
+    const head = `<div class="sh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 9-14 9z"/></svg><span>Highlights</span><em>${clips.length}</em></div>`;
+    const rows = shown.map((c) => {
+      const src = srcOf(c), id = String(c.id);
+      if (src && v.playing === id) return `<div class="hl on"><video src="${esc(src)}" poster="${esc(c.thumbnail || "")}" controls autoplay playsinline preload="auto"></video><div class="hl-t"><b>${esc(c.headline)}</b></div></div>`;
+      const web = c.links && c.links.web && c.links.web.href;
+      const tag = src ? `button data-pbp="play" data-g="${esc(g.id)}" data-v="${esc(id)}"` : `a href="${esc(web || "#")}" target="_blank" rel="noopener"`;
+      const end = src ? "button" : "a";
+      return `<${tag} class="hl"><span class="hl-i">${c.thumbnail ? `<img src="${esc(c.thumbnail)}" alt="" loading="lazy">` : ""}<i>\u25B6</i><u>${clock(c.duration)}</u></span><span class="hl-t"><b>${esc(c.headline)}</b></span></${end}>`;
+    }).join("");
+    const more = !v.hlAll && clips.length > 4 ? `<button class="pb-open" data-pbp="hlmore" data-g="${esc(g.id)}">Show all ${clips.length} clips</button>` : "";
+    return head + `<div class="hl-list">${rows}</div>` + more;
+  }
+
+  function block(g, sum) {
+    if (g.state === "pre") return "";
+    const v = views[g.id] || (views[g.id] = { open: false, period: null, scoring: false });
+    return highlights(g, sum, v) + plays(g, sum, v);
+  }
+
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-pbp]"); if (!b || b.type === "checkbox") return;
     const v = views[b.dataset.g]; if (!v) return;
     const a = b.dataset.pbp;
     if (a === "open") v.open = true; else if (a === "close") v.open = false; else if (a === "period") v.period = Number(b.dataset.v);
+    else if (a === "play") v.playing = b.dataset.v; else if (a === "hlmore") v.hlAll = true;
     if (window.PBP && PBP.redraw) PBP.redraw();
   });
   document.addEventListener("change", (e) => {
