@@ -14,7 +14,7 @@ A phone-friendly scores app for NFL, NHL, NBA, WNBA, college football and men's 
 
 - **Scores:** Split view (games beside a game panel), Cards and Stat matrix views. NFL and college football go week by week with the arrows. NHL, NBA, WNBA and college basketball go day by day, and a calendar button next to the arrows jumps straight to any date. Live games refresh every 20 seconds (every 5 minutes when nothing is live), and pause while the app is in the background.
 - **College games:** college football and basketball show AP rankings next to team names and open on a Top 25 filter, with a button for every game.
-- **Game panel:** quarter, half or period scores, team stats, player stats with Show all, scoring summary and game info. NHL also has a full skater and goalie box score.
+- **Game panel:** quarter, half or period scores, team stats, player stats with Show all, scoring summary and game info. NHL also has a full skater and goalie box score. On a phone the panel covers the list: swipe right, or use the browser's back gesture or the Back button, to return to the games.
 - **Highlights:** ESPN's highlight clips for the game, with thumbnails. Tap one to play it in the panel.
 - **Play-by-play:** every play of the game, by quarter, half or period (or all at once), with a Scoring plays only switch. Football plays are grouped by drive.
 - **Player pages:** tap a player's name or photo to see their bio, season stats and last 10 games.
@@ -32,6 +32,7 @@ A phone-friendly scores app for NFL, NHL, NBA, WNBA, college football and men's 
 - `sports.css`: the sport switch, shared by every page.
 - `player.js` and `player.css`: the player pages, shared by every page.
 - `playbyplay.js` and `playbyplay.css`: the highlights and play-by-play sections of the game panel, shared by every page.
+- `swipeback.js`: swipe right (or the browser back gesture) to close the game panel on a phone, shared by every page.
 - `manifest.webmanifest`, `favicon.png` and `icon-*.png` in each folder: Home Screen name and icons.
 
 Each page is one self-contained HTML file with its own styles and script, with no build step. Add `?demo` to any page's address to see it with sample data.
@@ -46,7 +47,7 @@ Everything comes from ESPN's public site API (`site.api.espn.com`) in the browse
 
 1. In GitHub Desktop, press **Fetch origin** then **Pull** before you change anything.
 2. Edit, commit, then **Push origin**. GitHub Pages updates in about a minute.
-3. After changing `player.js`, `player.css`, `playbyplay.js` or `playbyplay.css`, raise the `?v=` number where each page loads them, so phones fetch the new copy.
+3. After changing `player.js`, `player.css`, `playbyplay.js` or `playbyplay.css`, raise the `?v=` number where each page loads them (`swipeback.js` too), so phones fetch the new copy.
 4. Phones keep pages for about 10 minutes. If a change doesn't show, close the tab or Home Screen app and reopen it.
 
 ## iPhone notes
